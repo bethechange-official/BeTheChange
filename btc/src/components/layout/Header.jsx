@@ -25,8 +25,9 @@ export function Header() {
   const location = useLocation();
 
   useEffect(() => {
-    const handler = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handler);
+    const handler = () => setScrolled(window.scrollY > 25);
+    window.addEventListener('scroll', handler, { passive: true });
+    handler();
     return () => window.removeEventListener('scroll', handler);
   }, []);
 
@@ -177,10 +178,20 @@ export function Header() {
 
   return (
     <>
-      <header className={`sticky top-0 z-[80] transition-colors duration-500 ${scrolled ? 'bg-[#F8F5F0]/92 backdrop-blur-xl' : 'bg-white'} shadow-[0_1px_0_#E4DDD2]`}>
+      <header
+        className={`sticky top-0 z-[80] transition-all duration-300 ease-in-out ${
+          scrolled
+            ? 'header-minimized bg-[#F8F5F0]/95 backdrop-blur-xl shadow-[0_4px_20px_-4px_rgba(31,26,22,0.12)]'
+            : 'bg-white shadow-[0_1px_0_#E4DDD2]'
+        }`}
+      >
         {/* Row 1 — logo · search · actions */}
         <div className="max-w-[1480px] mx-auto px-4 sm:px-6 md:px-10">
-          <div className="flex items-center gap-4 lg:gap-10 h-16 md:h-[76px]">
+          <div
+            className={`flex items-center gap-4 lg:gap-10 transition-all duration-300 ease-in-out ${
+              scrolled ? 'h-14 md:h-[62px]' : 'h-16 md:h-[76px]'
+            }`}
+          >
             <Link to="/" className="flex items-center shrink-0" aria-label="Be The Change — home">
               <img src="/logo.png" alt="Be The Change" className="brand-logo-img" />
             </Link>
@@ -262,21 +273,35 @@ export function Header() {
           {renderSearch('md:hidden pb-3')}
         </div>
 
-        {/* Row 2 — navigation (desktop) */}
-        <nav className="hidden lg:block border-t border-[#E4DDD2]">
-          <div className="max-w-[1480px] mx-auto px-10 h-12 flex items-center justify-center gap-10 xl:gap-14">
-            {[...navLinks, { to: '/about', label: 'Our Story' }, { to: '/contact', label: 'Contact' }].map(l => (
-              <Link key={l.label} to={l.to} className={navLinkClass(l.to)}>
-                {l.label}
-              </Link>
-            ))}
-          </div>
-        </nav>
+        {/* Row 2 — navigation buttons (desktop) */}
+        <div
+          className={`hidden lg:block overflow-hidden transition-all duration-300 ease-in-out ${
+            scrolled
+              ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
+              : 'max-h-16 opacity-100 translate-y-0'
+          }`}
+        >
+          <nav className="border-t border-[#E4DDD2]">
+            <div className="max-w-[1480px] mx-auto px-10 h-12 flex items-center justify-center gap-10 xl:gap-14">
+              {[...navLinks, { to: '/about', label: 'Our Story' }, { to: '/contact', label: 'Contact' }].map(l => (
+                <Link key={l.label} to={l.to} className={navLinkClass(l.to)}>
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
+        </div>
         
         {/* Announcement Bar */}
         {announcement && (
-          <div className="bg-[#1F1A16] text-[#F8F5F0] overflow-hidden">
-            <div className="max-w-[1480px] mx-auto px-4 py-2 flex justify-center text-[11px] tracking-[0.2em] uppercase whitespace-nowrap">
+          <div
+            className={`bg-[#1F1A16] text-[#F8F5F0] overflow-hidden transition-all duration-300 ease-in-out ${
+              scrolled
+                ? 'max-h-0 opacity-0 pointer-events-none py-0'
+                : 'max-h-12 opacity-100 py-2'
+            }`}
+          >
+            <div className="max-w-[1480px] mx-auto px-4 flex justify-center text-[11px] tracking-[0.2em] uppercase whitespace-nowrap">
               {announcement}
             </div>
           </div>
