@@ -3,6 +3,7 @@ import { Response } from "express";
 import { prisma } from "../config/db";
 import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { successResponse, errorResponse } from "../utils/apiResponse";
+import { lowStockThreshold } from "../utils/storeSettings";
 
 // Month boundaries follow the store's timezone (IST, UTC+05:30, no DST), not the server's,
 // so "this month" means the same thing whether the API runs locally or in a UTC container.
@@ -60,6 +61,7 @@ export const getDashboardStats = async (req: AuthenticatedRequest, res: Response
     const now = new Date();
     const { current, previous } = monthToDatePeriods(now);
 
+    const lowStock = await lowStockThreshold();
     const [
       totalRevenue,
       totalOrders,
@@ -81,7 +83,7 @@ export const getDashboardStats = async (req: AuthenticatedRequest, res: Response
       prisma.order.count(),
       prisma.user.count({ where: { role: "CUSTOMER" } }),
       prisma.product.count({ where: { isActive: true } }),
-      prisma.product.count({ where: { stock: { lte: 5 }, isActive: true } }),
+      prisma.product.count({ where: { stock: { lte: lowStock }, isActive: true } }),
       // Usable right now: active, within its date window, and not used up.
       prisma.coupon.count({
         where: {

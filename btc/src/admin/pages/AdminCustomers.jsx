@@ -53,15 +53,6 @@ export default function AdminCustomers() {
     }
   };
 
-  const filteredCustomers = customers.filter(c => {
-    const query = search.toLowerCase();
-    const matchesSearch = c.name.toLowerCase().includes(query) ||
-                          c.email.toLowerCase().includes(query) ||
-                          c.phone.toLowerCase().includes(query);
-    const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
   const columns = [
     {
       header: 'Customer',
@@ -147,7 +138,7 @@ export default function AdminCustomers() {
 
       <DataTable
         columns={columns}
-        data={filteredCustomers}
+        data={customers}
         searchPlaceholder="Search by name, email, phone..."
         searchValue={search}
         onSearchChange={setSearch}
@@ -155,7 +146,7 @@ export default function AdminCustomers() {
         filterComponent={
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => { setStatusFilter(e.target.value); handlePageChange(1); }}
             disabled={loading}
             className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-gray-900 disabled:opacity-50"
           >

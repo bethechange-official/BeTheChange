@@ -1,5 +1,5 @@
 import { Response } from "express";
-import { prisma } from "../config/db";
+import { invalidateIdentityCache, prisma } from "../config/db";
 import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { AppError } from "../middleware/error.middleware";
 import { errorResponse, successResponse } from "../utils/apiResponse";
@@ -80,6 +80,7 @@ export const updateCustomerStatus = async (req: AuthenticatedRequest, res: Respo
     const id = String(req.params.id);
     if (!(await prisma.user.findUnique({ where: { id } }))) throw new AppError("Customer not found", 404);
     const user = await prisma.user.update({ where: { id }, data: { isActive: req.body.isActive } });
+    invalidateIdentityCache(user.id, "user");
     successResponse(res, "Customer status updated", { id: user.id, status: user.isActive ? "Active" : "Inactive" });
   } catch (error) {
     if (error instanceof AppError) return void errorResponse(res, error.message, error.statusCode);

@@ -7,6 +7,7 @@ import { AppError } from "../middleware/error.middleware";
 import { errorResponse, successResponse } from "../utils/apiResponse";
 import { assertCouponApplicable, calculateCartSubtotal, calculateCouponDiscount, getExistingCart } from "../utils/storefront";
 import { notifyAdminOfOrder } from "../utils/orderEmail";
+import { getShippingRules, shippingFor } from "../utils/storeSettings";
 
 const formatOrder = (order: any) => ({
   ...order,
@@ -50,25 +51,10 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
         throw new AppError("Complete customer and delivery address details are required", 400);
       }
 
-      let user = null;
-      if (req.user) {
-        user = await tx.user.findUnique({ where: { id: req.user.id } });
-      }
-      if (!user) {
-        user = await tx.user.findUnique({ where: { email: customerEmail } });
-        if (!user) {
-          user = await tx.user.create({
-            data: {
-              name: customerName,
-              email: customerEmail,
-              phone: customerPhone,
-              passwordHash: crypto.randomBytes(16).toString("hex"),
-              role: "CUSTOMER",
-              isActive: true,
-            },
-          });
-        }
-      }
+      // Only a signed-in customer's orders are linked to an account. A guest order is never attached to an
+      // account by email (anyone could type someone else's email) and never creates one (that would lock the
+      // email's owner out of registering). Guests can still look their order up with its number and email.
+      const userId = req.user?.id ?? null;
 
       // Prices, subtotal and discount are always recomputed here from the database; client-sent amounts are never trusted.
       const subtotal = calculateCartSubtotal(cart.items);
@@ -83,14 +69,22 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
           throw error;
         }
         discountAmount = calculateCouponDiscount(coupon, subtotal);
+        if (coupon.perCustomerLimit) {
+          const usedByCustomer = await tx.order.count({
+            where: {
+              couponId: coupon.id,
+              orderStatus: { notIn: ["CANCELLED", "REFUNDED"] },
+              OR: [{ customerEmail }, ...(userId ? [{ userId }] : [])],
+            },
+          });
+          if (usedByCustomer >= coupon.perCustomerLimit) {
+            throw new AppError(`Coupon ${couponCode} can only be used ${coupon.perCustomerLimit === 1 ? "once" : `${coupon.perCustomerLimit} times`} per customer`, 409);
+          }
+        }
       }
 
-      const settingRows = await tx.setting.findMany({ where: { key: { in: ["shippingFee", "freeShippingThreshold"] } } });
-      const settings = Object.fromEntries(settingRows.map((setting) => [setting.key, Number(setting.value)]));
-      const configuredFee = Number.isFinite(settings.shippingFee) ? Math.max(0, settings.shippingFee) : 0;
-      const freeThreshold = Number.isFinite(settings.freeShippingThreshold) ? Math.max(0, settings.freeShippingThreshold) : 0;
       const discountedSubtotal = Math.max(0, subtotal - discountAmount);
-      const shippingFee = freeThreshold > 0 && discountedSubtotal >= freeThreshold ? 0 : configuredFee;
+      const shippingFee = shippingFor(discountedSubtotal, await getShippingRules(tx));
 
       for (const item of cart.items) {
         const stockUpdate = await tx.product.updateMany({
@@ -118,7 +112,7 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
       const created = await tx.order.create({
         data: {
           orderNumber: orderNumber(),
-          userId: user.id,
+          userId,
           customerName,
           customerEmail,
           customerPhone,

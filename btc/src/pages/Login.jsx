@@ -133,17 +133,7 @@ export default function Login() {
             </div>
 
             <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <input
-                  id="remember-me"
-                  name="remember-me"
-                  type="checkbox"
-                  className="h-4 w-4 text-black focus:ring-black border-gray-300 rounded cursor-pointer"
-                />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900 cursor-pointer">
-                  Remember me
-                </label>
-              </div>
+              <span />
 
               <div className="text-sm">
                 <a href="#" className="font-medium text-gray-900 hover:text-gray-700">

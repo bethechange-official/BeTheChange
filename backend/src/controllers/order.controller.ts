@@ -123,8 +123,10 @@ export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response
       throw new AppError(`Cannot transition payment from ${order.paymentStatus} to ${paymentStatus}`, 400);
     }
 
-    // A refunded order's money has gone back, so its payment can't stay PAID (it would still count as revenue).
-    const nextPaymentStatus = orderStatus === "REFUNDED" && order.paymentStatus === "PAID" && !paymentStatus ? "REFUNDED" : paymentStatus;
+    // A refunded or cancelled order's money goes back, so its payment can't stay PAID (it would still count as revenue).
+    const nextPaymentStatus = (orderStatus === "REFUNDED" || orderStatus === "CANCELLED") && order.paymentStatus === "PAID" && !paymentStatus
+      ? "REFUNDED"
+      : paymentStatus;
 
     const updated = await prisma.$transaction(async (tx) => {
       // Claim the transition atomically: if another admin changed this order since we read it, nothing matches

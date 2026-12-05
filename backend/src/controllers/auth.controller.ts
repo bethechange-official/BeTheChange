@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { prisma, invalidateIdentityCache } from "../config/db";
 import { env } from "../config/env";
-import { AuthenticatedRequest, generateTokens } from "../middleware/auth.middleware";
+import { AuthenticatedRequest, generateTokens, readRefreshToken } from "../middleware/auth.middleware";
 import { successResponse, errorResponse } from "../utils/apiResponse";
 import { AppError } from "../middleware/error.middleware";
 import { refreshCookieOptions } from "../utils/cookies";
@@ -24,7 +24,7 @@ export const adminLogin = async (req: AuthenticatedRequest, res: Response): Prom
       throw new AppError("Account is deactivated", 403);
     }
 
-    const { accessToken, refreshToken } = generateTokens(admin.id, "admin");
+    const { accessToken, refreshToken } = generateTokens(admin.id, "admin", admin.tokenVersion);
 
     await prisma.admin.update({
       where: { id: admin.id },
@@ -54,6 +54,9 @@ export const adminLogin = async (req: AuthenticatedRequest, res: Response): Prom
 
 export const adminLogout = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
+    // Revoke every refresh token issued before this logout, so a copied cookie stops working too.
+    const token = readRefreshToken(req.cookies?.adminRefreshToken, "admin");
+    if (token) await prisma.admin.updateMany({ where: { id: token.id, tokenVersion: token.v }, data: { tokenVersion: { increment: 1 } } });
     res.clearCookie("adminRefreshToken", refreshCookieOptions);
     successResponse(res, "Logged out successfully");
   } catch (error) {
@@ -69,7 +72,7 @@ export const refreshAccessToken = async (req: AuthenticatedRequest, res: Respons
       throw new AppError("Refresh token not provided", 401);
     }
 
-    const decoded = jwt.verify(refreshToken, env.REFRESH_TOKEN_SECRET) as { id: string; type: string };
+    const decoded = jwt.verify(refreshToken, env.REFRESH_TOKEN_SECRET) as { id: string; type: string; v?: number };
     
     if (decoded.type !== "admin") {
       throw new AppError("Invalid token type", 401);
@@ -77,14 +80,14 @@ export const refreshAccessToken = async (req: AuthenticatedRequest, res: Respons
 
     const admin = await prisma.admin.findUnique({
       where: { id: decoded.id },
-      select: { id: true, isActive: true },
+      select: { id: true, isActive: true, tokenVersion: true },
     });
 
-    if (!admin || !admin.isActive) {
+    if (!admin || !admin.isActive || (decoded.v ?? 0) !== admin.tokenVersion) {
       throw new AppError("Admin not found or inactive", 401);
     }
 
-    const { accessToken: newAccessToken, refreshToken: newRefreshToken } = generateTokens(admin.id, "admin");
+    const { accessToken: newAccessToken, refreshToken: newRefreshToken } = generateTokens(admin.id, "admin", admin.tokenVersion);
 
     res.cookie("adminRefreshToken", newRefreshToken, refreshCookieOptions);
 

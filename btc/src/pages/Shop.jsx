@@ -28,6 +28,12 @@ export default function Shop() {
     limit: 12,
   });
 
+  // A new search, collection or ?category= link starts again from page 1 (and picks up the category).
+  const categoryParam = searchParams.get('category') || 'All';
+  useEffect(() => {
+    setFilters(prev => (prev.page === 1 && prev.category === categoryParam ? prev : { ...prev, category: categoryParam, page: 1 }));
+  }, [searchQuery, collectionSlug, categoryParam]);
+
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {

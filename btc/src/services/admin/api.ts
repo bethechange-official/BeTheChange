@@ -619,6 +619,7 @@ export const adminApi = {
     startDate: string;
     expiryDate: string;
     usageLimit: number;
+    perCustomerLimit?: number | null;
     usedCount: number;
     isActive: boolean;
   }>> {
@@ -638,6 +639,7 @@ export const adminApi = {
     startDate: string;
     expiryDate: string;
     usageLimit: number;
+    perCustomerLimit?: number | null;
     isActive?: boolean;
   }): Promise<ApiResponse<{ id: string }>> {
     const response = await fetch(`${API_BASE_URL}/admin/coupons`, {
@@ -658,6 +660,7 @@ export const adminApi = {
     startDate?: string;
     expiryDate?: string;
     usageLimit?: number;
+    perCustomerLimit?: number | null;
     isActive?: boolean;
   }): Promise<ApiResponse> {
     const response = await fetch(`${API_BASE_URL}/admin/coupons/${id}`, {
@@ -861,6 +864,10 @@ export const adminApi = {
     freeShippingThreshold?: number;
     lowStockAlertThreshold?: number;
     currency?: string;
+    announcementText?: string;
+    instagramUrl?: string;
+    facebookUrl?: string;
+    pinterestUrl?: string;
   }): Promise<ApiResponse> {
     const response = await fetch(`${API_BASE_URL}/admin/settings`, {
       method: 'PUT',

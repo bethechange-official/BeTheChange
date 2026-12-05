@@ -12,8 +12,17 @@ const defaultSettings = {
   freeShippingThreshold: 999,
   lowStockAlertThreshold: 5,
   currency: 'INR',
-  announcementText: 'Get free shipping on orders above ₹499'
+  announcementText: 'Free shipping on orders above ₹999',
+  instagramUrl: '',
+  facebookUrl: '',
+  pinterestUrl: '',
 };
+
+const socialFields = [
+  { key: 'instagramUrl', label: 'Instagram', placeholder: 'https://instagram.com/yourbrand' },
+  { key: 'facebookUrl', label: 'Facebook', placeholder: 'https://facebook.com/yourbrand' },
+  { key: 'pinterestUrl', label: 'Pinterest', placeholder: 'https://pinterest.com/yourbrand' },
+];
 
 export default function AdminSettings() {
   const [settings, setSettings] = useState(defaultSettings);
@@ -150,9 +159,28 @@ export default function AdminSettings() {
                 value={settings.announcementText}
                 onChange={(e) => setSettings(prev => ({ ...prev, announcementText: e.target.value }))}
                 disabled={loading}
-                placeholder="E.g., Get free shipping on orders above ₹499"
+                placeholder="E.g., Free shipping on orders above ₹999"
                 className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">Social links (footer)</label>
+              <p className="text-[11px] text-gray-500 mb-2">Leave empty to hide an icon.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {socialFields.map(({ key, label, placeholder }) => (
+                  <input
+                    key={key}
+                    type="url"
+                    aria-label={label}
+                    value={settings[key] || ''}
+                    onChange={(e) => setSettings(prev => ({ ...prev, [key]: e.target.value }))}
+                    disabled={loading}
+                    placeholder={placeholder}
+                    className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
+                  />
+                ))}
+              </div>
             </div>
           </div>
 

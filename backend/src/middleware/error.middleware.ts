@@ -47,6 +47,14 @@ export const errorHandler = (
       errorResponse(res, "Foreign key constraint failed", 400);
       return;
     }
+    if (err.code === "P2023") {
+      errorResponse(res, "Invalid id", 400);
+      return;
+    }
+    if (err.code === "P2000") {
+      errorResponse(res, "A value is too long", 400);
+      return;
+    }
     if (err.code === "P2034") {
       errorResponse(res, "The request conflicted with another update. Please try again", 409);
       return;

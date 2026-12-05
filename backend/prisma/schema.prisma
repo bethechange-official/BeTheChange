@@ -51,6 +51,8 @@ model Admin {
   role         AdminRole @default(ADMIN)
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
+  // Bumped on logout / password change: refresh tokens carrying an older version stop working.
+  tokenVersion Int       @default(0)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -66,6 +68,7 @@ model User {
   phone        String?   @db.VarChar(30)
   role         UserRole  @default(CUSTOMER)
   isActive     Boolean   @default(true)
+  tokenVersion Int       @default(0)
   addresses    Address[]
   cart         Cart?
   orders       Order[]
@@ -164,6 +167,8 @@ model Coupon {
   startDate             DateTime
   expiryDate            DateTime
   usageLimit            Int
+  // Max orders per customer (matched by account or email); null = no per-customer limit.
+  perCustomerLimit      Int?
   usedCount             Int          @default(0)
   isActive              Boolean      @default(true)
   orders                Order[]

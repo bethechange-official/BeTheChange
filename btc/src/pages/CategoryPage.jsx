@@ -24,9 +24,14 @@ export default function CategoryPage() {
           setCat(foundCat);
         }
         const catName = foundCat ? foundCat.name : category;
-        const prodRes = await productService.getProducts({ category: catName, limit: 100 });
-        if (prodRes.success) {
-          setProducts(prodRes.data.products || []);
+        // The API returns at most 48 per page, so fetch every page of the category.
+        const first = await productService.getProducts({ category: catName, limit: 48, page: 1 });
+        if (first.success) {
+          const pages = Math.min(first.data.totalPages || 1, 20);
+          const rest = pages > 1
+            ? await Promise.all(Array.from({ length: pages - 1 }, (_, i) => productService.getProducts({ category: catName, limit: 48, page: i + 2 })))
+            : [];
+          setProducts([first, ...rest].flatMap((r) => (r.success ? r.data.products || [] : [])));
         }
       } catch (error) {
         console.error('Failed to load category data:', error);

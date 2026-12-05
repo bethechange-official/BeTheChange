@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { adminAuth } from '../../services/admin/adminAuth';
 
 export function ProtectedRoute({ children }) {
@@ -22,5 +22,6 @@ export function ProtectedRoute({ children }) {
     return <Navigate to="/admin/login" state={{ from: location }} replace />;
   }
 
-  return children;
+  // Used as a layout route: the session is checked once, not again on every admin page change.
+  return children ?? <Outlet />;
 }

@@ -76,6 +76,12 @@ export default function AddProduct() {
   const handleImageUpload = async (event) => {
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
+    // Check the 8-image limit before uploading, so rejected images don't end up as orphaned files.
+    if (imageUrls.length + files.length > 8) {
+      setError(`A product can have at most 8 images (it has ${imageUrls.length}). Remove some first.`);
+      event.target.value = '';
+      return;
+    }
     setUploading(true);
     setError('');
     try {

@@ -142,6 +142,7 @@ export const couponCreateSchema = z.object({
     startDate: z.string().datetime("Invalid start date"),
     expiryDate: z.string().datetime("Invalid expiry date"),
     usageLimit: z.number().int().positive("Usage limit must be positive"),
+    perCustomerLimit: z.number().int().positive().optional().nullable(),
     isActive: z.boolean().default(true),
   }),
 }).refine((data) => new Date(data.body.expiryDate) > new Date(data.body.startDate), {
@@ -168,6 +169,7 @@ export const couponUpdateSchema = z.object({
     startDate: z.string().datetime().optional(),
     expiryDate: z.string().datetime().optional(),
     usageLimit: z.number().int().positive().optional(),
+    perCustomerLimit: z.number().int().positive().optional().nullable(),
     isActive: z.boolean().optional(),
   }),
   params: z.object({
@@ -193,6 +195,17 @@ export const orderStatusUpdateSchema = z.object({
   }),
 });
 
+export const couponFilterSchema = z.object({
+  query: z.object({
+    page: z.coerce.number().int().positive().default(1),
+    limit: z.coerce.number().int().positive().max(100).default(20),
+    search: z.string().optional(),
+    status: z.enum(["Active", "Inactive"]).optional(),
+    sort: z.string().optional(),
+    order: z.enum(["asc", "desc"]).default("desc"),
+  }),
+});
+
 export const paginationSchema = z.object({
   query: z.object({
     page: z.coerce.number().int().positive().default(1),
@@ -210,7 +223,7 @@ export const productFilterSchema = z.object({
     search: z.string().optional(),
     category: z.string().optional(),
     collection: z.string().optional(),
-    isActive: z.coerce.boolean().optional(),
+    isActive: z.enum(["true", "false"]).optional(),
     stockStatus: z.enum(["IN", "LOW", "OUT"]).optional(),
     sort: z.string().optional(),
     order: z.enum(["asc", "desc"]).default("desc"),
@@ -240,6 +253,8 @@ export const customerFilterSchema = z.object({
   }),
 });
 
+const socialUrl = z.union([z.string().trim().url().regex(/^https:\/\//, "Use an https:// link"), z.literal("")]).optional().nullable();
+
 export const settingsUpdateSchema = z.object({
   body: z.object({
     storeName: z.string().optional().nullable(),
@@ -250,6 +265,10 @@ export const settingsUpdateSchema = z.object({
     freeShippingThreshold: z.number().min(0).optional().nullable(),
     lowStockAlertThreshold: z.number().int().positive().optional().nullable(),
     currency: z.string().optional().nullable(),
+    announcementText: z.string().trim().max(200).optional().nullable(),
+    instagramUrl: socialUrl,
+    facebookUrl: socialUrl,
+    pinterestUrl: socialUrl,
   }),
 });
 

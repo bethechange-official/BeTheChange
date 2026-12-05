@@ -4,6 +4,7 @@ import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { successResponse, errorResponse } from "../utils/apiResponse";
 import { AppError } from "../middleware/error.middleware";
 import { removeManagedImagesIfUnused } from "../middleware/upload";
+import { lowStockThreshold } from "../utils/storeSettings";
 
 const getQueryString = (val: unknown): string | undefined => {
   if (!val) return undefined;
@@ -52,13 +53,13 @@ export const getProducts = async (req: AuthenticatedRequest, res: Response): Pro
     if (stockStatus) {
       switch (stockStatus) {
         case "LOW":
-          where.stock = { lte: 5, gt: 0 };
+          where.stock = { lte: await lowStockThreshold(), gt: 0 };
           break;
         case "OUT":
           where.stock = 0;
           break;
         case "IN":
-          where.stock = { gt: 5 };
+          where.stock = { gt: await lowStockThreshold() };
           break;
       }
     }
