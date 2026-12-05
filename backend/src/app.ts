@@ -33,6 +33,7 @@ import storefrontBannerRoutes from "./routes/storefront.banner.routes";
 import storefrontCollectionRoutes from "./routes/storefront.collection.routes";
 import wishlistRoutes from "./routes/wishlist.routes";
 import reviewRoutes from "./routes/review.routes";
+import { getSitemap } from "./controllers/sitemap.controller";
 
 const app = express();
 app.disable("x-powered-by");
@@ -90,6 +91,7 @@ app.use("/api", apiLimiter);
 app.post("/api/orders", orderLimiter);
 app.use(["/api/admin/auth/login", "/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password", "/api/orders/track"], authLimiter);
 
+app.get(["/sitemap.xml", "/api/sitemap.xml"], getSitemap);
 app.get("/api/health", (_req, res) => res.json({ success: true, status: "ok" }));
 app.get("/api/ready", async (_req, res, next) => {
   try {

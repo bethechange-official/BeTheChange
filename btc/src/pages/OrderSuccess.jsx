@@ -1,8 +1,10 @@
 import { useLocation, Link } from 'react-router-dom';
 import { CheckCircle } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { useSeo } from '../utils/seo';
 
 export default function OrderSuccess() {
+  useSeo({ title: 'Order Confirmed', noindex: true });
   const { state } = useLocation();
 
   if (!state) {

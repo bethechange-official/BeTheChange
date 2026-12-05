@@ -3,3 +3,8 @@ Disallow: /admin
 Disallow: /account
 Disallow: /checkout
 Disallow: /cart
+Disallow: /wishlist
+Disallow: /track-order
+Disallow: /reset-password
+
+Sitemap: https://bethechangeorga.com/sitemap.xml

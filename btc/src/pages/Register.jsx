@@ -4,8 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Eye, EyeOff, Lock, Mail, User, Phone, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useSeo } from '../utils/seo';
 
 export default function Register() {
+  useSeo({ title: 'Create Account', noindex: true });
   const { register } = useAuth();
   const navigate = useNavigate();
   

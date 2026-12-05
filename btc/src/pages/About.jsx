@@ -2,8 +2,10 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles, Feather, ShieldCheck, Heart, Leaf, Sun, Droplets } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Button } from '../components/ui/Button';
+import { useSeo } from '../utils/seo';
 
 export default function About() {
+  useSeo({ title: 'Our Story', description: 'The people, botanicals and small-batch craft behind Be The Change.' });
   const values = [
     {
       icon: Leaf,

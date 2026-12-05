@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { useSeo } from '../utils/seo';
 
 export default function NotFound() {
+  useSeo({ title: 'Page not found', noindex: true });
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center text-center px-4">
       <h1 className="text-6xl font-serif text-[#1F1A16] mb-4">404</h1>

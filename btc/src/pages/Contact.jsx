@@ -4,8 +4,10 @@ import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { Toast } from '../components/ui/Toast';
 import { contactService } from '../services/contactService';
+import { useSeo } from '../utils/seo';
 
 export default function Contact() {
+  useSeo({ title: 'Contact Us', description: 'Questions about an order or a product? Email, call or WhatsApp the Be The Change team.' });
   const [form, setForm] = useState({
     name: '',
     email: '',

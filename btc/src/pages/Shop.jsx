@@ -5,6 +5,7 @@ import { ProductFilter } from '../components/filters/ProductFilter';
 import { Toast } from '../components/ui/Toast';
 import { productService } from '../services/productService';
 import { collectionService } from '../services/collectionService';
+import { useSeo } from '../utils/seo';
 
 export default function Shop() {
   const [searchParams] = useSearchParams();
@@ -72,6 +73,12 @@ export default function Shop() {
       .then(res => setCollectionInfo(res.success ? res.data : null))
       .catch(() => setCollectionInfo(null));
   }, [collectionSlug]);
+
+  useSeo(searchQuery
+    ? { title: `Search: ${searchQuery}`, noindex: true }
+    : collectionSlug
+      ? { title: collectionInfo?.name || 'Collection', description: collectionInfo?.description, image: collectionInfo?.imageUrl, path: `/shop?collection=${encodeURIComponent(collectionSlug)}` }
+      : { title: 'Shop All', description: 'Shop botanical skincare, lip care, hair care and household essentials from Be The Change.' });
 
   const handleFilterChange = (newFilters) => {
     setFilters(prev => ({ ...prev, ...newFilters, page: 1 }));
