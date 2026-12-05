@@ -816,8 +816,8 @@ export const adminApi = {
     return handleResponse(response);
   },
 
-  async resendOrderWhatsapp(id: string): Promise<ApiResponse<{ whatsappStatus: string; whatsappError: string | null; whatsappSentAt: string | null }>> {
-    const response = await fetch(`${API_BASE_URL}/admin/orders/${id}/whatsapp`, {
+  async resendOrderEmail(id: string): Promise<ApiResponse<{ emailStatus: string; emailError: string | null; emailSentAt: string | null }>> {
+    const response = await fetch(`${API_BASE_URL}/admin/orders/${id}/email`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     });

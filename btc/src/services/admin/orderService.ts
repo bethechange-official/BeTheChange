@@ -25,9 +25,9 @@ export const adminOrderService = {
     }
   },
 
-  async resendWhatsapp(id: string) {
+  async resendEmail(id: string) {
     try {
-      return await adminApi.resendOrderWhatsapp(id);
+      return await adminApi.resendOrderEmail(id);
     } catch (error) {
       throw handleApiError(error);
     }

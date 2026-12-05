@@ -4,7 +4,7 @@ import { ArrowLeft, Printer, CheckCircle2, MapPin, User, X } from 'lucide-react'
 import { AdminLayout } from '../components/AdminLayout';
 import { adminOrderService } from '../../services/admin/orderService';
 import { StatusSelect, ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from '../components/OrderStatusSelect';
-import { WhatsappNotice } from '../components/WhatsappNotice';
+import { EmailNotice } from '../components/EmailNotice';
 
 export default function AdminOrderDetails() {
   const { id } = useParams();
@@ -196,7 +196,7 @@ export default function AdminOrderDetails() {
                   {actionError}
                 </p>
               )}
-              <WhatsappNotice order={order} onChange={(patch) => setOrder(prev => ({ ...prev, ...patch }))} />
+              <EmailNotice order={order} onChange={(patch) => setOrder(prev => ({ ...prev, ...patch }))} />
             </div>
           </div>
 

@@ -6,7 +6,7 @@ import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { AppError } from "../middleware/error.middleware";
 import { errorResponse, successResponse } from "../utils/apiResponse";
 import { assertCouponApplicable, calculateCartSubtotal, calculateCouponDiscount, getExistingCart } from "../utils/storefront";
-import { notifyAdminOfOrder } from "../utils/whatsapp";
+import { notifyAdminOfOrder } from "../utils/orderEmail";
 
 const formatOrder = (order: any) => ({
   ...order,
@@ -153,7 +153,7 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     successResponse(res, "Order placed successfully", { order: formatOrder(order) }, 201);
-    // Notify the admin on WhatsApp after the order is committed and the customer has their response;
+    // Email the admin after the order is committed and the customer has their response;
     // the outcome is stored on the order (and never affects it).
     void notifyAdminOfOrder(order.id);
   } catch (error) {

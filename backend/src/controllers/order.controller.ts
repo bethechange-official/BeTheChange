@@ -5,7 +5,7 @@ import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { AppError } from "../middleware/error.middleware";
 import { errorResponse, successResponse } from "../utils/apiResponse";
 import { getQueryInt, getQueryString } from "../utils/query";
-import { notifyAdminOfOrder } from "../utils/whatsapp";
+import { notifyAdminOfOrder } from "../utils/orderEmail";
 
 const validOrderTransitions: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ["CONFIRMED", "CANCELLED"],
@@ -96,16 +96,16 @@ export const getOrderById = async (req: AuthenticatedRequest, res: Response): Pr
   }
 };
 
-/** Re-sends the admin WhatsApp notification for an order (e.g. after fixing the WhatsApp setup). */
-export const resendOrderWhatsapp = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+/** Re-sends the admin order email (e.g. after fixing the Gmail setup). */
+export const resendOrderEmail = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const id = String(req.params.id);
   if (!/^[0-9a-f-]{36}$/i.test(id)) return void errorResponse(res, "Order not found", 404);
   const exists = await prisma.order.findUnique({ where: { id }, select: { id: true } });
   if (!exists) return void errorResponse(res, "Order not found", 404);
   const result = await notifyAdminOfOrder(id);
-  const order = await prisma.order.findUniqueOrThrow({ where: { id }, select: { whatsappStatus: true, whatsappError: true, whatsappSentAt: true } });
-  if (result.status === "SENT") return void successResponse(res, "WhatsApp notification sent", order);
-  errorResponse(res, result.error || "WhatsApp notification failed", result.status === "NOT_CONFIGURED" ? 503 : 502);
+  const order = await prisma.order.findUniqueOrThrow({ where: { id }, select: { emailStatus: true, emailError: true, emailSentAt: true } });
+  if (result.status === "SENT") return void successResponse(res, "Order email sent", order);
+  errorResponse(res, result.error || "Order email failed", result.status === "NOT_CONFIGURED" ? 503 : 502);
 };
 
 export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
