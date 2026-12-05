@@ -12,6 +12,7 @@ import { useState, useEffect } from 'react';
 import { collectionService } from '../services/collectionService';
 import { categoryService } from '../services/categoryService';
 import { sortCategories } from '../utils/categories';
+import { useSeo, organizationJsonLd } from '../utils/seo';
 
 const ease = [0.22, 1, 0.36, 1];
 
@@ -55,6 +56,7 @@ function ProductSkeletons({ count = 4 }) {
 }
 
 export default function Home() {
+  useSeo({ path: '/', jsonLd: organizationJsonLd() });
   const [toast, setToast] = useState(null);
   const [collections, setCollections] = useState([]);
   const [categories, setCategories] = useState([]);

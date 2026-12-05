@@ -33,4 +33,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: btc
+          # Wrangler 4 is needed for run_worker_first path patterns in wrangler.toml.
+          wranglerVersion: "4"
           command: deploy

@@ -8,8 +8,10 @@ import { User, Package, LogOut, Shield, Check, ShoppingBag, MapPin, Truck } from
 import { motion } from 'framer-motion';
 import { addressService } from '../services/addressService';
 import { OrderTimeline, ORDER_STATUS_TEXT } from '../components/order/OrderTimeline';
+import { useSeo } from '../utils/seo';
 
 export default function Account() {
+  useSeo({ title: 'My Account', noindex: true });
   const { user, loading: authLoading, logout, updateProfile, getUserOrders, refreshOrders } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('orders');

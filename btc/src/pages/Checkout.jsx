@@ -10,8 +10,10 @@ import { addressService } from '../services/addressService';
 import { orderService } from '../services/orderService';
 import { CouponField } from '../components/cart/CouponField';
 import { PriceBreakdown } from '../components/cart/PriceBreakdown';
+import { useSeo } from '../utils/seo';
 
 export default function Checkout() {
+  useSeo({ title: 'Checkout', noindex: true });
   const { items, coupon, removeCoupon, resetCart, cartLoading } = useCart();
   const orderPlacedRef = useRef(false);
   const { user, refreshOrders } = useAuth();

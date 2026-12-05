@@ -4,8 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Eye, EyeOff, Lock, Mail, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useSeo } from '../utils/seo';
 
 export default function Login() {
+  useSeo({ title: 'Sign In', noindex: true });
   const { login } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });

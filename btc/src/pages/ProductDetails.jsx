@@ -12,6 +12,7 @@ import { productService } from '../services/productService';
 import { useWishlist } from '../context/WishlistContext';
 import { ProductReviews } from '../components/product/ProductReviews';
 import { Stars } from '../components/product/Stars';
+import { useSeo, productJsonLd } from '../utils/seo';
 
 export default function ProductDetails() {
   const wishlist = useWishlist();
@@ -21,6 +22,9 @@ export default function ProductDetails() {
   const [related, setRelated] = useState([]);
   const [ratingSummary, setRatingSummary] = useState(null);
   const [loading, setLoading] = useState(true);
+  useSeo(product
+    ? { title: product.name, description: product.shortDescription || product.description, image: product.images?.[0], path: `/product/${product.slug || product.id}`, type: 'product', jsonLd: productJsonLd(product) }
+    : { title: loading ? 'Loading…' : 'Product not found', noindex: !loading });
   const [qty, setQty] = useState(1);
   const [toast, setToast] = useState(null);
   const [adding, setAdding] = useState(false);

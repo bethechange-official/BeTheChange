@@ -6,8 +6,10 @@ import { QuantitySelector } from '../components/ui/QuantitySelector';
 import { Button } from '../components/ui/Button';
 import { CouponField } from '../components/cart/CouponField';
 import { PriceBreakdown } from '../components/cart/PriceBreakdown';
+import { useSeo } from '../utils/seo';
 
 export default function Cart() {
+  useSeo({ title: 'Your Bag', noindex: true });
   const { items, updateQuantity, removeFromCart } = useCart();
   const [busyId, setBusyId] = useState(null);
   const [itemError, setItemError] = useState(null); // { id, message }

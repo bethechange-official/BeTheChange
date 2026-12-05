@@ -4,6 +4,7 @@ import { ProductGrid } from '../components/product/ProductGrid';
 import { Toast } from '../components/ui/Toast';
 import { productService } from '../services/productService';
 import { categoryService } from '../services/categoryService';
+import { useSeo } from '../utils/seo';
 
 export default function CategoryPage() {
   const { category } = useParams();
@@ -43,6 +44,7 @@ export default function CategoryPage() {
   }, [category]);
 
   const catName = cat?.name || category;
+  useSeo({ title: cat?.name || 'Category', description: cat?.description || `Shop ${catName} from Be The Change.`, image: cat?.imageUrl });
 
   return (
     <main className="min-h-screen bg-white">
