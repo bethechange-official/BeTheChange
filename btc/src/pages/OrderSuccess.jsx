@@ -97,7 +97,8 @@ export default function OrderSuccess() {
           </div>
         </div>
 
-        <div className="text-center">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <Button as={Link} to={`/track-order?order=${encodeURIComponent(orderId)}&email=${encodeURIComponent(customer.email || '')}`} variant="outline" size="lg">Track Order</Button>
           <Button as={Link} to="/shop" size="lg">Continue Shopping</Button>
         </div>
       </div>

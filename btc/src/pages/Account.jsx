@@ -7,6 +7,7 @@ import { Toast } from '../components/ui/Toast';
 import { User, Package, LogOut, Shield, Check, ShoppingBag, MapPin, Truck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { addressService } from '../services/addressService';
+import { OrderTimeline, ORDER_STATUS_TEXT } from '../components/order/OrderTimeline';
 
 export default function Account() {
   const { user, loading: authLoading, logout, updateProfile, getUserOrders, refreshOrders } = useAuth();
@@ -229,7 +230,7 @@ export default function Account() {
                           </div>
                           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#E4DDD2] text-[10px] tracking-widest uppercase font-semibold text-[#1F1A16]">
                             <Truck size={12} className="text-emerald-700" />
-                            {order.status || 'Confirmed'}
+                            {ORDER_STATUS_TEXT[order.status] || order.status}
                           </span>
                         </div>
                       </div>
@@ -250,9 +251,14 @@ export default function Account() {
                         ))}
                       </div>
 
-                      {/* Fulfilment note */}
-                      <div className="pt-3 flex items-center justify-between border-t border-[#EFE9E0]">
-                        <p className="text-xs text-[#8C8178] font-light">Order status is updated manually by our fulfilment team.</p>
+                      <div className="pt-4 border-t border-[#EFE9E0] space-y-3">
+                        <OrderTimeline status={order.status} />
+                        {(order.courierName || order.trackingNumber) && (
+                          <p className="text-xs text-[#1F1A16]">
+                            {order.courierName}{order.trackingNumber && <> · Tracking no. <strong className="font-medium">{order.trackingNumber}</strong></>}
+                            {order.trackingUrl && <> · <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="underline">Track with courier</a></>}
+                          </p>
+                        )}
                       </div>
                     </motion.div>
                   ))}

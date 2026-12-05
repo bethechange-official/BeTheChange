@@ -86,7 +86,7 @@ const orderLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 app.post("/api/orders", orderLimiter);
-app.use(["/api/admin/auth/login", "/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password"], authLimiter);
+app.use(["/api/admin/auth/login", "/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password", "/api/orders/track"], authLimiter);
 
 app.get("/api/health", (_req, res) => res.json({ success: true, status: "ok" }));
 app.get("/api/ready", async (_req, res, next) => {
