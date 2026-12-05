@@ -66,7 +66,7 @@ export const emailLayout = (eyebrow: string, heading: string, body: string) => `
       <div style="font-size:22px;margin-top:4px">${esc(heading)}</div>
     </div>
     <div style="padding:20px 24px;font-size:14px;line-height:1.6">${body}</div>
-    <div style="padding:14px 24px;border-top:1px solid #EFE9E0;font-size:11px;color:#8C8178">Be The Change · <a href="${esc(siteUrl())}" style="color:#8C8178">${esc(siteUrl().replace(/^https?:\/\//, ""))}</a></div>
+    <div style="padding:14px 24px;border-top:1px solid #EFE9E0;font-size:11px;color:#8C8178">${esc(env.EMAIL_FROM_NAME)} · <a href="${esc(siteUrl())}" style="color:#8C8178">${esc(siteUrl().replace(/^https?:\/\//, ""))}</a></div>
   </div>
 </body></html>`;
 

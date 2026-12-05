@@ -114,7 +114,7 @@ export default function Account() {
                   </span>
                 </div>
                 <h1 className="font-serif text-3xl md:text-5xl text-white font-normal leading-tight">{user.name}</h1>
-                <p className="text-xs text-white/70 font-light mt-1">{user.email} &bull; Member since {user.createdAt || '2026'}</p>
+                <p className="text-xs text-white/70 font-light mt-1">{user.email} &bull; Member since {user.createdAt ? new Date(user.createdAt).getFullYear() : new Date().getFullYear()}</p>
               </div>
             </div>
 

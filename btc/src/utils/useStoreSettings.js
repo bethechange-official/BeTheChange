@@ -2,11 +2,23 @@ import { useEffect, useState } from 'react';
 import { settingsService } from '../services/settingsService';
 import { whatsappDigits } from './whatsapp';
 
-// One request per page load, shared by every component that needs the public store settings.
+// One request per page load, shared across Header, CartContext, Contact, Policy, Footer and OrderSuccess.
 let cached = null;
+let currentData = null;
+const listeners = new Set();
+
+const notify = (data) => {
+  currentData = data;
+  listeners.forEach((fn) => fn(data));
+};
+
 const load = () => {
   cached ??= settingsService.getPublicSettings()
-    .then((r) => r?.data || {})
+    .then((r) => {
+      const data = r?.data || {};
+      notify(data);
+      return data;
+    })
     .catch(() => {
       cached = null;
       return {};
@@ -16,6 +28,7 @@ const load = () => {
 
 export const invalidateStoreSettingsCache = () => {
   cached = null;
+  if (listeners.size > 0) load();
 };
 
 export const STORE_FALLBACK = {
@@ -27,11 +40,16 @@ export const STORE_FALLBACK = {
 
 /** Public store settings: shipping rules, announcement, social links and business contact details. */
 export function useStoreSettings() {
-  const [settings, setSettings] = useState(null);
+  const [settings, setSettings] = useState(currentData);
   useEffect(() => {
     let active = true;
+    const onUpdate = (data) => { if (active) setSettings(data); };
+    listeners.add(onUpdate);
     load().then((data) => { if (active) setSettings(data); });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      listeners.delete(onUpdate);
+    };
   }, []);
   const data = settings || {};
   const store = { ...STORE_FALLBACK, ...(data.store || {}) };

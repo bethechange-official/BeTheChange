@@ -99,7 +99,7 @@ export default function OrderSuccess() {
             {items.map(item => (
               <div key={item.id} className="flex gap-4 items-center">
                 <div className="w-14 h-16 bg-[#EFE9E0] flex-shrink-0 overflow-hidden">
-                  <img src={item.image} alt={item.productName} className="w-full h-full object-cover" />
+                  {item.image && <img src={item.image} alt={item.productName} className="w-full h-full object-cover" />}
                 </div>
                 <div className="flex-1">
                   <p className="font-serif text-sm text-[#1F1A16]">{item.productName}{item.variantName && <span className="text-[#8C8178]"> · {item.variantName}</span>}</p>

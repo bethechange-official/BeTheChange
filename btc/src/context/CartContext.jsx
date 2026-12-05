@@ -2,7 +2,7 @@ import { createContext, useContext, useReducer, useEffect, useCallback, useRef, 
 import { cartService } from '../services/cartService';
 import { couponService } from '../services/couponService';
 import { useAuth } from './AuthContext';
-import { settingsService } from '../services/settingsService';
+import { useStoreSettings } from '../utils/useStoreSettings';
 import { trackEvent, analyticsItem } from '../utils/analytics';
 
 const CartContext = createContext(null);
@@ -56,7 +56,8 @@ export function CartProvider({ children }) {
   const [state, dispatch] = useReducer(cartReducer, initialState);
   // True until the first cart request finishes, so pages don't mistake "not loaded yet" for "empty".
   const [cartLoading, setCartLoading] = useState(true);
-  const [shippingConfig, setShippingConfig] = useState({ shippingFee: 0, freeShippingThreshold: 0 });
+  const { shippingFee: configuredShippingFee = 0, freeShippingThreshold: configuredFreeThreshold = 0 } = useStoreSettings();
+  const shippingConfig = { shippingFee: configuredShippingFee, freeShippingThreshold: configuredFreeThreshold };
   const { user } = useAuth();
   const couponCodeRef = useRef(readStoredCoupon());
   const couponRequestRef = useRef(0);
@@ -77,14 +78,6 @@ export function CartProvider({ children }) {
   useEffect(() => {
     loadCart();
   }, [loadCart, user?.id]);
-
-  useEffect(() => {
-    settingsService.getPublicSettings()
-      .then((response) => {
-        if (response.success) setShippingConfig(response.data);
-      })
-      .catch(() => undefined);
-  }, []);
 
   const addToCart = useCallback(async (product, quantity = 1, variant = null) => {
     try {

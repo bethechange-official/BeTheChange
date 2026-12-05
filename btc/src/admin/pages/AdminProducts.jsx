@@ -101,7 +101,7 @@ export default function AdminProducts() {
       cell: (row) => (
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 border border-gray-200 flex-shrink-0">
-            <img src={row.images?.[0] || 'https://via.placeholder.com/100'} alt={row.name} className="w-full h-full object-cover" />
+            {row.images?.[0] && <img src={row.images[0]} alt={row.name} className="w-full h-full object-cover" />}
           </div>
           <div className="min-w-0">
             <p className="font-bold text-gray-900 truncate max-w-xs">{row.name}</p>

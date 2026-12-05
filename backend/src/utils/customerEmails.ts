@@ -46,7 +46,6 @@ export const sendOrderConfirmation = (orderId: string) =>
     const firstName = o.customerName.split(" ")[0];
     await sendMail({
       to: o.customerEmail,
-      fromName: "Be The Change",
       subject: `Order confirmed · ${o.orderNumber}`,
       text: [
         `Hi ${firstName}, thank you for your order ${o.orderNumber}.`,
@@ -80,7 +79,6 @@ export const sendOrderStatusUpdate = (orderId: string, status: string) =>
       : "";
     await sendMail({
       to: o.customerEmail,
-      fromName: "Be The Change",
       subject: `${copy.subject} · ${o.orderNumber}`,
       text: `${copy.body}\nOrder ${o.orderNumber}\n${o.trackingNumber ? `Tracking number: ${o.trackingNumber}\n` : ""}Details: ${trackingUrl(o)}`,
       html: emailLayout(copy.heading, o.orderNumber, `<p style="margin:0">${esc(copy.body)}</p>${shipment}${button(trackingUrl(o), "View order")}`),
@@ -91,7 +89,6 @@ export const sendPasswordResetEmail = (to: string, name: string, resetLink: stri
   safely("Password reset", async () => {
     await sendMail({
       to,
-      fromName: "Be The Change",
       subject: "Reset your Be The Change password",
       text: `Hi ${name}, use this link to set a new password. It expires in 30 minutes and works once.\n${resetLink}\nIf you didn't ask for this, ignore this email.`,
       html: emailLayout("Account", "Reset your password", `

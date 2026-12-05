@@ -5,7 +5,7 @@ import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { CartDrawer } from '../cart/CartDrawer';
 import { productService } from '../../services/productService';
-import { settingsService } from '../../services/settingsService';
+import { useStoreSettings } from '../../utils/useStoreSettings';
 import { useWishlist } from '../../context/WishlistContext';
 
 export function Header() {
@@ -16,7 +16,7 @@ export function Header() {
   const [query, setQuery] = useState('');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [results, setResults] = useState([]);
-  const [announcement, setAnnouncement] = useState('');
+  const { announcementText: announcement = '' } = useStoreSettings();
   
   const { itemCount } = useCart();
   const { count: wishlistCount } = useWishlist();
@@ -31,20 +31,6 @@ export function Header() {
     window.addEventListener('scroll', handler, { passive: true });
     handler();
     return () => window.removeEventListener('scroll', handler);
-  }, []);
-
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const res = await settingsService.getPublicSettings();
-        if (res.success && res.data?.announcementText) {
-          setAnnouncement(res.data.announcementText);
-        }
-      } catch (err) {
-        console.error('Failed to fetch announcement:', err);
-      }
-    };
-    fetchSettings();
   }, []);
 
   // Close dropdown on outside click

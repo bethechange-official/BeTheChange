@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Heart, ShieldCheck, Truck, Sparkles, Check, ArrowRight, Leaf, Clock, RefreshCw, ShoppingBag } from 'lucide-react';
+import { Heart, ShieldCheck, Truck, Sparkles, Check, ArrowRight, Leaf, Clock, ShoppingBag } from 'lucide-react';
 import { ProductImageGallery } from '../components/product/ProductImageGallery';
 import { Accordion } from '../components/product/Accordion';
 import { QuantitySelector } from '../components/ui/QuantitySelector';

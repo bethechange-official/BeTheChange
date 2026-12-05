@@ -50,7 +50,7 @@ export function CartDrawer({ isOpen, onClose }) {
               {items.map(item => (
                 <div key={item.cartItemId} className={`flex gap-4 transition-opacity ${busyId === item.cartItemId ? 'opacity-60 pointer-events-none' : ''}`}>
                   <Link to={`/product/${item.slug || item.id}`} onClick={onClose} className="w-20 h-24 bg-[#EFE9E0] flex-shrink-0 overflow-hidden">
-                    <img src={item.images[0]} alt={item.name} className="w-full h-full object-cover" />
+                    {item.images?.[0] && <img src={item.images[0]} alt={item.name} className="w-full h-full object-cover" />}
                   </Link>
                   <div className="flex-1 flex flex-col justify-between">
                     <div>

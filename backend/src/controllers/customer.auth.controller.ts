@@ -15,15 +15,16 @@ import { siteUrl } from "../utils/mailer";
 const RESET_TTL_MS = 30 * 60 * 1000;
 const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 
-const publicUser = (user: { id: string; name: string; email: string; phone: string | null; role: string }) => ({
+const publicUser = (user: { id: string; name: string; email: string; phone: string | null; role: string; createdAt?: Date }) => ({
   id: user.id,
   name: user.name,
   email: user.email,
   phone: user.phone,
   role: user.role,
+  ...(user.createdAt ? { createdAt: user.createdAt } : {}),
 });
 
-const authenticate = async (req: AuthenticatedRequest, res: Response, user: { id: string; name: string; email: string; phone: string | null; role: string; tokenVersion: number }, statusCode = 200) => {
+const authenticate = async (req: AuthenticatedRequest, res: Response, user: { id: string; name: string; email: string; phone: string | null; role: string; tokenVersion: number; createdAt?: Date }, statusCode = 200) => {
   const { accessToken, refreshToken } = generateTokens(user.id, "user", user.tokenVersion);
   res.cookie("userRefreshToken", refreshToken, refreshCookieOptions);
   await mergeGuestCart(req, res, user.id);

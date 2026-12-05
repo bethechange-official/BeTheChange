@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mail, Phone, MapPin, Clock, Send, MessageSquare, CheckCircle2 } from 'lucide-react';
+import { Mail, Phone, MapPin, Clock, CheckCircle2 } from 'lucide-react';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { Toast } from '../components/ui/Toast';
@@ -18,7 +18,7 @@ const formatWhatsappDisplay = (digits) => {
 
 export default function Contact() {
   useSeo({ title: 'Contact Us', description: 'Questions about an order or a product? Email, call or WhatsApp the Be The Change team.' });
-  const { store, whatsapp } = useStoreSettings();
+  const { store, whatsapp, loaded: settingsLoaded } = useStoreSettings();
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -126,22 +126,28 @@ export default function Contact() {
                       </div>
                       <div>
                         <p className="text-[10px] tracking-[0.2em] uppercase text-[#8C8178] font-medium">{detail.title}</p>
-                        {detail.href ? (
-                          <a href={detail.href} className="block font-serif text-base text-[#1F1A16] hover:underline mt-0.5">
-                            {detail.value}
-                          </a>
+                        {!settingsLoaded && (detail.href || detail.whatsappUrl || detail.title === 'Studio Address') ? (
+                          <p className="font-serif text-base text-[#8C8178] mt-0.5">Loading…</p>
                         ) : (
-                          <p className="font-serif text-base text-[#1F1A16] mt-0.5">{detail.value}</p>
-                        )}
-                        {detail.whatsappUrl && (
-                          <a
-                            href={detail.whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-block text-xs text-[#1F8F4E] hover:underline font-medium mt-1"
-                          >
-                            {detail.whatsappLabel}
-                          </a>
+                          <>
+                            {detail.href ? (
+                              <a href={detail.href} className="block font-serif text-base text-[#1F1A16] hover:underline mt-0.5">
+                                {detail.value}
+                              </a>
+                            ) : (
+                              <p className="font-serif text-base text-[#1F1A16] mt-0.5">{detail.value}</p>
+                            )}
+                            {detail.whatsappUrl && (
+                              <a
+                                href={detail.whatsappUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-block text-xs text-[#1F8F4E] hover:underline font-medium mt-1"
+                              >
+                                {detail.whatsappLabel}
+                              </a>
+                            )}
+                          </>
                         )}
                         <p className="text-xs text-[#777777] font-light mt-0.5">{detail.sub}</p>
                       </div>

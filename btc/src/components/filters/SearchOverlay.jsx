@@ -61,12 +61,12 @@ export function SearchOverlay({ isOpen, onClose }) {
             {results.map(p => (
               <Link
                 key={p.id}
-                to={`/product/${p.id}`}
+                to={`/product/${p.slug || p.id}`}
                 onClick={onClose}
                 className="flex items-center gap-4 py-3 border-b border-[#EFE9E0] hover:bg-white -mx-2 px-2 transition-colors"
               >
                 <div className="w-12 h-12 bg-[#EFE9E0] flex-shrink-0 overflow-hidden">
-                  <img src={p.images?.[0] || 'https://via.placeholder.com/48'} alt={p.name} className="w-full h-full object-cover" />
+                  {p.images?.[0] && <img src={p.images[0]} alt={p.name} className="w-full h-full object-cover" />}
                 </div>
                 <div>
                   <p className="text-[10px] tracking-widest uppercase text-[#8C8178]">{p.category}</p>
