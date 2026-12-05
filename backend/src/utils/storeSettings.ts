@@ -9,6 +9,8 @@ export const defaultSettings = {
   storeName: "Be The Change (BTC)",
   storeEmail: "contact@bethechange.com",
   storePhone: "+91 63008 36017",
+  // Where customers send their orders on WhatsApp. Empty = use storePhone.
+  whatsappNumber: "",
   storeAddress: "12 Botanical Avenue, Jubilee Hills, Hyderabad, Telangana 500033",
   shippingFee: 50,
   freeShippingThreshold: 999,
@@ -34,6 +36,12 @@ export const buildSettings = (rows: Array<{ key: string; value: string }>) => {
     freeShippingThreshold: Math.max(0, numberOr(map.freeShippingThreshold, defaultSettings.freeShippingThreshold)),
     lowStockAlertThreshold: Math.max(1, Math.round(numberOr(map.lowStockAlertThreshold, defaultSettings.lowStockAlertThreshold))),
   };
+};
+
+/** Digits only, with country code, as wa.me expects. A bare 10-digit number is treated as Indian (+91). */
+export const whatsappDigits = (value: string | undefined | null) => {
+  const digits = String(value || "").replace(/\D/g, "").replace(/^0+/, "");
+  return digits.length === 10 ? `91${digits}` : digits.length >= 11 && digits.length <= 15 ? digits : "";
 };
 
 type Db = Prisma.TransactionClient | typeof prisma;
