@@ -29,17 +29,24 @@ export function ProductImageGallery({ images = [], name = 'Product' }) {
   return (
     <div className="flex flex-col gap-4 select-none">
       {/* Main Image Viewport */}
-      {/* Portrait frame; the page sizes its column so it fits below the header. The whole photo always shows. */}
+      {/* Fills the column; on large screens its height is capped to the space below the header. The whole photo is
+          shown (never cropped) over a blurred, enlarged copy of itself, so any photo shape fills the frame. */}
       <div
-        className="relative overflow-hidden bg-[#EFE9E0] border border-[#EBE7E0] aspect-[4/5] sm:aspect-square lg:aspect-[4/5] w-full rounded-xs cursor-crosshair group shadow-2xs"
+        className="relative overflow-hidden bg-[#EFE9E0] border border-[#EBE7E0] aspect-[4/5] sm:aspect-square lg:aspect-auto lg:h-[min(calc(100vh-13rem),56rem)] w-full rounded-xs cursor-crosshair group shadow-2xs"
         onMouseEnter={() => setIsZoomed(true)}
         onMouseLeave={() => setIsZoomed(false)}
         onMouseMove={handleMouseMove}
       >
         <img
           src={currentImage}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-70 pointer-events-none"
+        />
+        <img
+          src={currentImage}
           alt={name}
-          className={`w-full h-full object-contain transition-transform duration-300 ease-out ${
+          className={`relative w-full h-full object-contain transition-transform duration-300 ease-out ${
             isZoomed ? 'scale-140' : 'scale-100'
           }`}
           style={isZoomed ? { transformOrigin: `${mousePos.x}% ${mousePos.y}%` } : undefined}
