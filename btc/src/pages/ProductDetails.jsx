@@ -150,7 +150,7 @@ export default function ProductDetails() {
 
   return (
     <main className="pt-6 md:pt-8 pb-20 bg-white min-h-screen text-[#1F1A16]">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-12">
+      <div className="max-w-[1600px] mx-auto px-5 sm:px-8 md:px-12">
         {/* Editorial Breadcrumbs */}
         <nav className="text-[10px] tracking-[0.25em] uppercase text-[#8C8178] mb-8 font-medium flex items-center gap-2 flex-wrap">
           <Link to="/" className="hover:text-[#1F1A16] transition-colors">Home</Link>
@@ -172,10 +172,12 @@ export default function ProductDetails() {
         </nav>
 
         {/* Product Hero Section */}
-        <div className="grid lg:grid-cols-12 gap-10 md:gap-14 lg:gap-16 items-start">
+        {/* On large screens the photo column is exactly as wide as a portrait photo that fits below the header
+            (at most 58% of the page), and the details take the rest, so there are no empty gaps beside the photo. */}
+        <div className="grid lg:grid-cols-[minmax(0,min(58%,calc((100vh-13rem)*0.8)))_minmax(0,1fr)] gap-10 md:gap-14 lg:gap-16 items-start">
           
           {/* LEFT: Image Gallery & Brand Promises (Col 7) */}
-          <div className="lg:col-span-7 space-y-8">
+          <div className="min-w-0 space-y-8">
             <ProductImageGallery images={product.images} name={product.name} />
 
             {/* Botanical Trust Pillars */}
@@ -199,7 +201,7 @@ export default function ProductDetails() {
           </div>
 
           {/* RIGHT: Product Details & Action Panel (Col 5) */}
-          <div className="lg:col-span-5 flex flex-col lg:sticky lg:top-24 space-y-6">
+          <div className="min-w-0 flex flex-col lg:sticky lg:top-24 space-y-6">
             
             {/* Header / Titles */}
             <div>
