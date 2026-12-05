@@ -1,13 +1,19 @@
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { Response } from "express";
-import { prisma } from "../config/db";
+import { invalidateIdentityCache, prisma } from "../config/db";
 import { env } from "../config/env";
 import { AuthenticatedRequest, generateTokens, readRefreshToken } from "../middleware/auth.middleware";
 import { AppError } from "../middleware/error.middleware";
 import { errorResponse, successResponse } from "../utils/apiResponse";
 import { refreshCookieOptions } from "../utils/cookies";
 import { mergeGuestCart } from "../utils/storefront";
+import { sendPasswordResetEmail } from "../utils/customerEmails";
+import { siteUrl } from "../utils/mailer";
+
+const RESET_TTL_MS = 30 * 60 * 1000;
+const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 
 const publicUser = (user: { id: string; name: string; email: string; phone: string | null; role: string }) => ({
   id: user.id,
@@ -106,4 +112,42 @@ export const logoutCustomer = async (req: AuthenticatedRequest, res: Response): 
   if (token) await prisma.user.updateMany({ where: { id: token.id, tokenVersion: token.v }, data: { tokenVersion: { increment: 1 } } });
   res.clearCookie("userRefreshToken", refreshCookieOptions);
   successResponse(res, "Logged out successfully");
+};
+
+/**
+ * Always answers the same way, whether or not the email has an account, so it can't be used to find out
+ * who is registered. If it does, a one-time link valid for 30 minutes is emailed.
+ */
+export const requestPasswordReset = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const email = String(req.body.email).trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (user?.isActive) {
+    // At most 3 links per account per hour.
+    const recent = await prisma.passwordResetToken.count({ where: { userId: user.id, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } });
+    if (recent < 3) {
+      const token = crypto.randomBytes(32).toString("hex");
+      await prisma.passwordResetToken.create({ data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + RESET_TTL_MS) } });
+      void sendPasswordResetEmail(user.email, user.name.split(" ")[0], siteUrl(`/reset-password?token=${token}`));
+    }
+  }
+  successResponse(res, "If an account exists for this email, we've sent a link to reset the password.");
+};
+
+export const resetPassword = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const tokenHash = hashToken(String(req.body.token));
+  const passwordHash = await bcrypt.hash(String(req.body.password), 12);
+  const userId = await prisma.$transaction(async (tx) => {
+    // Claim the token atomically so it can only be used once.
+    const record = await tx.passwordResetToken.findUnique({ where: { tokenHash } });
+    if (!record || record.usedAt || record.expiresAt < new Date()) return null;
+    const claimed = await tx.passwordResetToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: new Date() } });
+    if (claimed.count !== 1) return null;
+    // New password, sign out every existing session, and void any other outstanding links.
+    await tx.user.update({ where: { id: record.userId }, data: { passwordHash, tokenVersion: { increment: 1 } } });
+    await tx.passwordResetToken.updateMany({ where: { userId: record.userId, usedAt: null }, data: { usedAt: new Date() } });
+    return record.userId;
+  });
+  if (!userId) return void errorResponse(res, "This reset link is invalid or has expired. Please request a new one.", 400);
+  invalidateIdentityCache(userId, "user");
+  successResponse(res, "Your password has been updated. You can sign in now.");
 };

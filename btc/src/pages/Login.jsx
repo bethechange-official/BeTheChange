@@ -136,9 +136,9 @@ export default function Login() {
               <span />
 
               <div className="text-sm">
-                <a href="#" className="font-medium text-gray-900 hover:text-gray-700">
+                <Link to="/forgot-password" className="font-medium text-gray-900 hover:text-gray-700">
                   Forgot password?
-                </a>
+                </Link>
               </div>
             </div>
 

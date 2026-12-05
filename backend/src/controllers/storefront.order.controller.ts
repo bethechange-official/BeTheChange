@@ -7,6 +7,7 @@ import { AppError } from "../middleware/error.middleware";
 import { errorResponse, successResponse } from "../utils/apiResponse";
 import { assertCouponApplicable, calculateCartSubtotal, calculateCouponDiscount, getExistingCart } from "../utils/storefront";
 import { notifyAdminOfOrder } from "../utils/orderEmail";
+import { sendOrderConfirmation } from "../utils/customerEmails";
 import { getShippingRules, shippingFor } from "../utils/storeSettings";
 
 const formatOrder = (order: any) => ({
@@ -150,6 +151,7 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
     // Email the admin after the order is committed and the customer has their response;
     // the outcome is stored on the order (and never affects it).
     void notifyAdminOfOrder(order.id);
+    void sendOrderConfirmation(order.id);
   } catch (error) {
     if (error instanceof AppError) return void errorResponse(res, error.message, error.statusCode);
     throw error;

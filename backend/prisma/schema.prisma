@@ -70,6 +70,7 @@ model User {
   isActive     Boolean   @default(true)
   tokenVersion Int       @default(0)
   addresses    Address[]
+  passwordResets PasswordResetToken[]
   cart         Cart?
   orders       Order[]
   createdAt    DateTime  @default(now())
@@ -257,6 +258,10 @@ model Order {
   emailStatus    String?       @db.VarChar(20)
   emailError     String?
   emailSentAt    DateTime?
+  // Shipment details entered by the admin; shown on order tracking and in the "shipped" email.
+  courierName    String?       @db.VarChar(80)
+  trackingNumber String?       @db.VarChar(80)
+  trackingUrl    String?       @db.VarChar(500)
   items          OrderItem[]
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
@@ -327,4 +332,18 @@ model Banner {
 
   @@index([isActive, sortOrder])
   @@map("banners")
+}
+
+// One-time password reset links. Only a SHA-256 hash of the token is stored.
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@map("password_reset_tokens")
 }
