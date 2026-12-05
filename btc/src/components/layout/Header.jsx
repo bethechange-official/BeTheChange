@@ -100,6 +100,7 @@ export function Header() {
     { to: '/category/lip-care', label: 'Lip Care' },
     { to: '/category/hair-care-products', label: 'Hair Care' },
     { to: '/category/household-products', label: 'Household' },
+    { to: '/category/kids', label: 'Kids' },
   ];
 
   const isLinkActive = (to) => location.pathname === to;
