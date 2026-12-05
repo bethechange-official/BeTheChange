@@ -115,7 +115,7 @@ export function CartProvider({ children }) {
     try {
       const response = await cartService.addToCart(product.id, quantity);
       if (response.success) {
-        loadCart();
+        dispatch({ type: 'SET_CART', payload: response.data.cart });
         return { success: true };
       }
       return { success: false, message: response.message };
@@ -128,7 +128,7 @@ export function CartProvider({ children }) {
     try {
       const response = await cartService.updateCartItem(productId, qty);
       if (response.success) {
-        loadCart();
+        dispatch({ type: 'SET_CART', payload: response.data.cart });
         return { success: true };
       }
       return { success: false, message: response.message };
@@ -141,7 +141,7 @@ export function CartProvider({ children }) {
     try {
       const response = await cartService.removeFromCart(productId);
       if (response.success) {
-        loadCart();
+        await loadCart();
         return { success: true };
       }
       return { success: false, message: response.message };

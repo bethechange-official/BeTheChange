@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { LEGACY_CATEGORY_REDIRECTS } from './utils/categories';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useLayoutEffect } from 'react';
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
 import { Header } from './components/layout/Header';
@@ -35,6 +35,13 @@ const AdminSliders = lazy(() => import('./admin/pages/AdminSliders'));
 
 function AppContent() {
   const location = useLocation();
+  useLayoutEffect(() => {
+    if (location.hash) {
+      requestAnimationFrame(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView());
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [location.pathname, location.hash]);
   const isAdminRoute = location.pathname.startsWith('/admin');
   const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
   const hideLayout = isAdminRoute || isAuthRoute;

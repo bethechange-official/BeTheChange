@@ -1,25 +1,32 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Plus } from 'lucide-react';
+import { Heart, Minus, Plus, Trash2 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 
 export function ProductCard({ product, onAddToCart }) {
   const [wishlisted, setWishlisted] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
-  const { addToCart } = useCart();
+  const { items, addToCart, updateQuantity, removeFromCart } = useCart();
 
   const soldOut = product.stock <= 0;
+  const quantity = items.find(item => item.id === product.id)?.qty || 0;
   const href = `/product/${product.slug || product.id}`;
 
-  const handleAdd = async (e) => {
-    e.preventDefault();
-    if (soldOut || adding) return;
-    setAdding(true);
-    const result = await addToCart(product, 1);
-    setAdding(false);
-    onAddToCart?.(result);
+  const changeQuantity = async (action) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = action === 'remove'
+        ? await removeFromCart(product.id)
+        : quantity === 0
+          ? await addToCart(product, 1)
+          : await updateQuantity(product.id, quantity + (action === 'increase' ? 1 : -1));
+      onAddToCart?.(result);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const discount = product.originalPrice
@@ -41,7 +48,8 @@ export function ProductCard({ product, onAddToCart }) {
       onMouseLeave={() => setHovered(false)}
     >
       {/* IMAGE */}
-      <Link to={href} className="block overflow-hidden relative bg-[#EFE9E0] aspect-[4/5]">
+      <div className="relative overflow-hidden bg-[#EFE9E0] aspect-[4/5]">
+        <Link to={href} className="block w-full h-full">
         {product.images?.[0] && !imgFailed ? (
           <img
             onError={() => setImgFailed(true)}
@@ -59,25 +67,31 @@ export function ProductCard({ product, onAddToCart }) {
             {badge}
           </span>
         )}
+        </Link>
 
         <button
-          onClick={(e) => { e.preventDefault(); setWishlisted(w => !w); }}
+          onClick={() => setWishlisted(w => !w)}
           className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center bg-[#F8F5F0]/80 backdrop-blur-sm text-[#1F1A16] transition-all duration-300 hover:bg-white sm:opacity-0 sm:group-hover:opacity-100"
           aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
         >
           <Heart size={13} strokeWidth={1.5} fill={wishlisted ? '#1F1A16' : 'none'} />
         </button>
 
-        {/* Quick add: slides up on hover (desktop) */}
         {!soldOut && (
-          <button
-            onClick={handleAdd}
-            className="hidden sm:flex absolute inset-x-3 bottom-3 items-center justify-center gap-2 bg-[#1F1A16]/95 backdrop-blur-sm text-[#F8F5F0] text-[10px] tracking-[0.24em] uppercase font-medium py-3.5 translate-y-[calc(100%+12px)] group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] hover:bg-[#3A322B]"
-          >
-            {adding ? 'Adding…' : 'Add to bag'}
-          </button>
+          <div className="hidden sm:flex absolute inset-x-3 bottom-3 items-center justify-center bg-[#1F1A16]/95 text-[#F8F5F0] translate-y-[calc(100%+12px)] group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-500">
+            {quantity === 0 ? (
+              <button type="button" onClick={() => changeQuantity('increase')} disabled={busy} className="w-full py-3.5 text-[10px] tracking-[0.24em] uppercase disabled:opacity-50">{busy ? 'Adding…' : 'Add to bag'}</button>
+            ) : (
+              <div className="flex w-full items-center justify-between px-2" aria-label={`${product.name} quantity controls`}>
+                <button type="button" onClick={() => changeQuantity('decrease')} disabled={busy} aria-label={`Decrease ${product.name} quantity`} className="p-2 disabled:opacity-40"><Minus size={15} /></button>
+                <span aria-live="polite" className="text-sm">{quantity} in bag</span>
+                <button type="button" onClick={() => changeQuantity('increase')} disabled={busy || quantity >= Math.min(product.stock, 99)} aria-label={`Increase ${product.name} quantity`} className="p-2 disabled:opacity-40"><Plus size={15} /></button>
+                <button type="button" onClick={() => changeQuantity('remove')} disabled={busy} aria-label={`Remove ${product.name} from bag`} className="p-2 disabled:opacity-40"><Trash2 size={15} /></button>
+              </div>
+            )}
+          </div>
         )}
-      </Link>
+      </div>
 
       {/* DETAILS */}
       <div className="flex flex-col flex-1 pt-4">
@@ -102,15 +116,14 @@ export function ProductCard({ product, onAddToCart }) {
             )}
           </div>
 
-          {/* Mobile add button */}
-          <button
-            onClick={handleAdd}
-            disabled={soldOut}
-            className="sm:hidden w-8 h-8 rounded-full border border-[#1F1A16] text-[#1F1A16] flex items-center justify-center disabled:opacity-30 active:bg-[#1F1A16] active:text-[#F8F5F0] transition-colors"
-            aria-label={soldOut ? 'Sold out' : 'Add to bag'}
-          >
-            <Plus size={14} strokeWidth={1.5} />
-          </button>
+          <div className="sm:hidden flex items-center gap-1">
+            {quantity > 0 && <>
+              <button type="button" onClick={() => changeQuantity('decrease')} disabled={busy} aria-label={`Decrease ${product.name} quantity`} className="p-1"><Minus size={15} /></button>
+              <span aria-live="polite" className="text-sm min-w-4 text-center">{quantity}</span>
+            </>}
+            <button type="button" onClick={() => changeQuantity('increase')} disabled={soldOut || busy || quantity >= Math.min(product.stock, 99)} aria-label={`Increase ${product.name} quantity`} className="p-1 disabled:opacity-30"><Plus size={15} /></button>
+            {quantity > 0 && <button type="button" onClick={() => changeQuantity('remove')} disabled={busy} aria-label={`Remove ${product.name} from bag`} className="p-1"><Trash2 size={15} /></button>}
+          </div>
         </div>
       </div>
     </div>
