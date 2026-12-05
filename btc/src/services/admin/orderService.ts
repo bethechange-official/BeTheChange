@@ -25,6 +25,14 @@ export const adminOrderService = {
     }
   },
 
+  async updateShipment(id: string, data: { courierName: string; trackingNumber: string; trackingUrl: string }) {
+    try {
+      return await adminApi.updateOrderShipment(id, data);
+    } catch (error) {
+      throw handleApiError(error);
+    }
+  },
+
   async resendEmail(id: string) {
     try {
       return await adminApi.resendOrderEmail(id);

@@ -819,6 +819,15 @@ export const adminApi = {
     return handleResponse(response);
   },
 
+  async updateOrderShipment(id: string, data: { courierName: string; trackingNumber: string; trackingUrl: string }): Promise<ApiResponse<{ courierName: string | null; trackingNumber: string | null; trackingUrl: string | null }>> {
+    const response = await fetch(`${API_BASE_URL}/admin/orders/${id}/shipment`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
   async resendOrderEmail(id: string): Promise<ApiResponse<{ emailStatus: string; emailError: string | null; emailSentAt: string | null }>> {
     const response = await fetch(`${API_BASE_URL}/admin/orders/${id}/email`, {
       method: 'POST',

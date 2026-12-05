@@ -16,6 +16,17 @@ export const customerLoginSchema = z.object({
   }),
 });
 
+export const forgotPasswordSchema = z.object({
+  body: z.object({ email: z.string().trim().email("Invalid email address").max(320) }),
+});
+
+export const resetPasswordSchema = z.object({
+  body: z.object({
+    token: z.string().regex(/^[a-f0-9]{64}$/, "This reset link is invalid"),
+    password: z.string().min(8, "Password must be at least 8 characters long").max(128),
+  }),
+});
+
 export const customerUpdateProfileSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2, "Name must be at least 2 characters long").max(120, "Name is too long").optional(),

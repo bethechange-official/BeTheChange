@@ -195,6 +195,16 @@ export const orderStatusUpdateSchema = z.object({
   }),
 });
 
+const shipmentText = (max: number) => z.string().trim().max(max).optional().nullable().transform((v) => v || null);
+export const orderShipmentSchema = z.object({
+  body: z.object({
+    courierName: shipmentText(80),
+    trackingNumber: shipmentText(80),
+    trackingUrl: z.union([z.string().trim().max(500).regex(/^https?:\/\//i, "Tracking link must start with http(s)://"), z.literal("")]).optional().nullable().transform((v) => v || null),
+  }),
+  params: z.object({ id: z.string().uuid("Invalid order ID") }),
+});
+
 export const couponFilterSchema = z.object({
   query: z.object({
     page: z.coerce.number().int().positive().default(1),

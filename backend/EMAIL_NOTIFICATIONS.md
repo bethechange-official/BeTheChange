@@ -1,4 +1,16 @@
-# New-order emails to the admin (Gmail)
+# Store emails (Gmail)
+
+The same Gmail account sends every store email:
+
+| Email | To | When |
+|---|---|---|
+| New order alert | Admin (`ADMIN_NOTIFY_EMAIL`) | Every order |
+| Order confirmation | Customer | Every order |
+| Shipped / Delivered / Cancelled / Refunded | Customer | When the admin changes the order status |
+| Password reset link | Customer | "Forgot password?" on the sign-in page |
+
+Customer emails are skipped silently while email isn't configured. Links in them use `PUBLIC_SITE_URL`
+(defaults to the first `FRONTEND_URL`).
 
 Every new order is emailed to the admin with the full details: order number, customer, phone and email,
 delivery address, items, coupon, shipping, total and payment method. The email is sent from a Gmail
@@ -31,6 +43,7 @@ GMAIL_APP_PASSWORD=abcd efgh ijkl mnop
 # Who receives the alerts (comma-separated). Leave empty to send to GMAIL_USER itself.
 ADMIN_NOTIFY_EMAIL=owner@example.com, manager@example.com
 EMAIL_FROM_NAME=Be The Change Orders
+PUBLIC_SITE_URL=https://bethechangeorga.com
 ```
 
 Restart the API. On startup it logs either `Order emails ON` or `Order emails OFF: <reason>`.

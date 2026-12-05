@@ -6,6 +6,7 @@ import { AppError } from "../middleware/error.middleware";
 import { errorResponse, successResponse } from "../utils/apiResponse";
 import { getQueryInt, getQueryString } from "../utils/query";
 import { notifyAdminOfOrder } from "../utils/orderEmail";
+import { sendOrderStatusUpdate } from "../utils/customerEmails";
 
 const validOrderTransitions: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ["CONFIRMED", "CANCELLED"],
@@ -158,9 +159,18 @@ export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response
     });
 
     successResponse(res, "Order updated successfully", formatOrder(updated));
+    if (orderStatus && orderStatus !== order.orderStatus) void sendOrderStatusUpdate(id, orderStatus);
   } catch (error) {
     if (error instanceof AppError) return void errorResponse(res, error.message, error.statusCode);
     console.error("Update order status error:", error);
     errorResponse(res, "Failed to update order", 500);
   }
+};
+
+export const updateOrderShipment = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const id = String(req.params.id);
+  const { courierName, trackingNumber, trackingUrl } = req.body as { courierName: string | null; trackingNumber: string | null; trackingUrl: string | null };
+  const result = await prisma.order.updateMany({ where: { id }, data: { courierName, trackingNumber, trackingUrl } });
+  if (!result.count) return void errorResponse(res, "Order not found", 404);
+  successResponse(res, "Shipment details saved", { courierName, trackingNumber, trackingUrl });
 };

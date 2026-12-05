@@ -5,6 +5,7 @@ import { AdminLayout } from '../components/AdminLayout';
 import { adminOrderService } from '../../services/admin/orderService';
 import { StatusSelect, ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from '../components/OrderStatusSelect';
 import { EmailNotice } from '../components/EmailNotice';
+import { ShipmentForm } from '../components/ShipmentForm';
 
 export default function AdminOrderDetails() {
   const { id } = useParams();
@@ -199,6 +200,8 @@ export default function AdminOrderDetails() {
               <EmailNotice order={order} onChange={(patch) => setOrder(prev => ({ ...prev, ...patch }))} />
             </div>
           </div>
+
+          <ShipmentForm key={order.id} order={order} onSaved={(patch) => setOrder(prev => ({ ...prev, ...patch }))} />
 
           {/* Customer & Shipping Summary */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
