@@ -50,14 +50,33 @@ function productHead(product, url) {
     category: product.category,
     brand: { '@type': 'Brand', name: 'Be The Change' },
     url: pageUrl,
-    offers: {
-      '@type': 'Offer',
-      url: pageUrl,
-      priceCurrency: 'INR',
-      price: Number(product.price).toFixed(2),
-      availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      itemCondition: 'https://schema.org/NewCondition',
-    },
+    offers: product.variants?.length
+      ? {
+        '@type': 'AggregateOffer',
+        priceCurrency: 'INR',
+        lowPrice: Math.min(...product.variants.map((v) => Number(v.price))).toFixed(2),
+        highPrice: Math.max(...product.variants.map((v) => Number(v.price))).toFixed(2),
+        offerCount: product.variants.length,
+        availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        offers: product.variants.map((v) => ({
+          '@type': 'Offer',
+          name: v.name,
+          ...(v.sku ? { sku: v.sku } : {}),
+          url: pageUrl,
+          priceCurrency: 'INR',
+          price: Number(v.price).toFixed(2),
+          availability: v.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+          itemCondition: 'https://schema.org/NewCondition',
+        })),
+      }
+      : {
+        '@type': 'Offer',
+        url: pageUrl,
+        priceCurrency: 'INR',
+        price: Number(product.price).toFixed(2),
+        availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        itemCondition: 'https://schema.org/NewCondition',
+      },
     ...(product.ratingCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: Number(product.ratingAverage).toFixed(1), reviewCount: product.ratingCount } } : {}),
   };
   return { title, description, image, pageUrl, jsonLd };

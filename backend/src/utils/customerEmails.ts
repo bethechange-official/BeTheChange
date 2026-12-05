@@ -19,7 +19,7 @@ const orderSummaryHtml = (o: OrderWithItems) => {
     `<tr><td style="padding:4px 0;color:#8C8178">${esc(label)}</td><td style="padding:4px 0;text-align:right;${strong ? "font-weight:600" : ""}">${esc(value)}</td></tr>`;
   return `
     <table style="width:100%;border-collapse:collapse;font-size:14px">
-      ${o.items.map((i) => `<tr style="border-bottom:1px solid #EFE9E0"><td style="padding:8px 0">${esc(i.productName)}</td><td style="padding:8px;color:#8C8178;white-space:nowrap">× ${i.quantity}</td><td style="padding:8px 0;text-align:right;white-space:nowrap">${esc(rupees(Number(i.price) * i.quantity))}</td></tr>`).join("")}
+      ${o.items.map((i) => `<tr style="border-bottom:1px solid #EFE9E0"><td style="padding:8px 0">${esc(i.variantName ? `${i.productName} (${i.variantName})` : i.productName)}</td><td style="padding:8px;color:#8C8178;white-space:nowrap">× ${i.quantity}</td><td style="padding:8px 0;text-align:right;white-space:nowrap">${esc(rupees(Number(i.price) * i.quantity))}</td></tr>`).join("")}
     </table>
     <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:12px">
       ${row("Subtotal", rupees(Number(o.subtotal)))}
@@ -50,7 +50,7 @@ export const sendOrderConfirmation = (orderId: string) =>
       subject: `Order confirmed · ${o.orderNumber}`,
       text: [
         `Hi ${firstName}, thank you for your order ${o.orderNumber}.`,
-        ...o.items.map((i) => `- ${i.quantity} x ${i.productName}`),
+        ...o.items.map((i) => `- ${i.quantity} x ${i.productName}${i.variantName ? ` (${i.variantName})` : ""}`),
         `Total: ${rupees(Number(o.totalAmount))}`,
         `Track your order: ${trackingUrl(o)}`,
       ].join("\n"),

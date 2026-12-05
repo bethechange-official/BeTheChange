@@ -5,16 +5,17 @@ export const cartService = {
     return api.get('/cart');
   },
 
-  async addToCart(productId, quantity = 1) {
-    return api.post('/cart/items', { productId, quantity });
+  async addToCart(productId, quantity = 1, variantId = null) {
+    return api.post('/cart/items', { productId, quantity, ...(variantId ? { variantId } : {}) });
   },
 
-  async updateCartItem(productId, quantity) {
-    return api.put(`/cart/items/${productId}`, { quantity });
+  // Bag lines are addressed by their own id: one product can have several lines (one per variant).
+  async updateCartItem(cartItemId, quantity) {
+    return api.put(`/cart/items/${cartItemId}`, { quantity });
   },
 
-  async removeFromCart(productId) {
-    return api.delete(`/cart/items/${productId}`);
+  async removeFromCart(cartItemId) {
+    return api.delete(`/cart/items/${cartItemId}`);
   },
 
   async clearCart() {

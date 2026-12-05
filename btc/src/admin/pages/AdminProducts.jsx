@@ -135,6 +135,9 @@ export default function AdminProducts() {
           <span className={`font-semibold ${row.stock <= lowStock ? 'text-rose-600 font-bold' : 'text-gray-800'}`}>
             {row.stock} units
           </span>
+          {row.variantCount > 0 && (
+            <span className="text-[10px] text-gray-500">across {row.variantCount} option{row.variantCount === 1 ? '' : 's'}</span>
+          )}
           {row.stock <= lowStock && row.stock > 0 && (
             <span className="text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded">
               LOW

@@ -22,7 +22,7 @@ export const buildOrderEmail = (o: OrderForEmail) => {
   const payment = o.paymentMethod === "COD" ? "Cash on Delivery" : o.paymentMethod;
   const placedAt = o.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
   const address = [o.addressLine1, o.addressLine2, `${o.city}, ${o.state} ${o.pincode}`].filter(Boolean).join(", ");
-  const items = o.items.map((i) => ({ name: i.productName, qty: i.quantity, amount: Number(i.price) * i.quantity }));
+  const items = o.items.map((i) => ({ name: i.variantName ? `${i.productName} (${i.variantName})` : i.productName, qty: i.quantity, amount: Number(i.price) * i.quantity }));
   const couponLabel = `Coupon${o.couponCode ? ` ${o.couponCode}` : ""}`;
 
   const subject = `New order ${o.orderNumber} · ${rupees(total)} · ${o.customerName}`;

@@ -29,10 +29,21 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
     const order = await prisma.$transaction(async (tx) => {
       const cart = await tx.cart.findUnique({
         where: { id: existingCart.id },
-        include: { items: { include: { product: { include: { images: { orderBy: { sortOrder: "asc" } } } } } } },
+        include: {
+          items: {
+            include: {
+              product: { include: { images: { orderBy: { sortOrder: "asc" } }, variants: { where: { isActive: true }, select: { id: true } } } },
+              variant: true,
+            },
+          },
+        },
       });
       if (!cart?.items.length) throw new AppError("Your cart is empty", 400);
-      if (cart.items.some((item) => !item.product.isActive)) throw new AppError("One or more products are no longer available", 409);
+      // Lines for switched-off products or variants are hidden in the bag, so they are dropped here too.
+      const items = cart.items.filter((item) => item.product.isActive && (!item.variantId || item.variant?.isActive));
+      if (!items.length) throw new AppError("The items in your cart are no longer available", 409);
+      const needsOption = items.find((item) => !item.variantId && item.product.variants.length);
+      if (needsOption) throw new AppError(`Please remove ${needsOption.product.name} from your bag and add it again with an option selected`, 409);
 
       let savedAddress = null;
       if (req.user && req.body.addressId) {
@@ -58,7 +69,7 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
       const userId = req.user?.id ?? null;
 
       // Prices, subtotal and discount are always recomputed here from the database; client-sent amounts are never trusted.
-      const subtotal = calculateCartSubtotal(cart.items);
+      const subtotal = calculateCartSubtotal(items);
       let coupon = null;
       let discountAmount = 0;
       const couponCode = req.body.couponCode ? String(req.body.couponCode).trim().toUpperCase() : undefined;
@@ -87,12 +98,23 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
       const discountedSubtotal = Math.max(0, subtotal - discountAmount);
       const shippingFee = shippingFor(discountedSubtotal, await getShippingRules(tx));
 
-      for (const item of cart.items) {
+      for (const item of items) {
+        const label = item.variant ? `${item.product.name} (${item.variant.name})` : item.product.name;
+        if (item.variantId) {
+          // Variant stock is what limits the sale; the product's total stock follows it.
+          const variantUpdate = await tx.productVariant.updateMany({
+            where: { id: item.variantId, isActive: true, stock: { gte: item.quantity } },
+            data: { stock: { decrement: item.quantity } },
+          });
+          if (variantUpdate.count !== 1) throw new AppError(`${label} does not have enough stock`, 409);
+          await tx.product.update({ where: { id: item.productId }, data: { stock: { decrement: item.quantity } } });
+          continue;
+        }
         const stockUpdate = await tx.product.updateMany({
           where: { id: item.productId, isActive: true, stock: { gte: item.quantity } },
           data: { stock: { decrement: item.quantity } },
         });
-        if (stockUpdate.count !== 1) throw new AppError(`${item.product.name} does not have enough stock`, 409);
+        if (stockUpdate.count !== 1) throw new AppError(`${label} does not have enough stock`, 409);
       }
 
       if (coupon) {
@@ -132,10 +154,12 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
           couponCode: coupon?.code,
           paymentMethod: "COD" as PaymentMethod,
           items: {
-            create: cart.items.map((item) => ({
+            create: items.map((item) => ({
               productId: item.productId,
               productName: item.product.name,
-              price: item.product.price,
+              variantId: item.variantId,
+              variantName: item.variant?.name ?? null,
+              price: (item.variant ?? item.product).price,
               quantity: item.quantity,
               image: item.product.images[0]?.url || null,
             })),
@@ -214,7 +238,7 @@ export const trackOrder = async (req: AuthenticatedRequest, res: Response): Prom
       courierName: o.courierName,
       trackingNumber: o.trackingNumber,
       trackingUrl: o.trackingUrl,
-      items: o.items.map((i: any) => ({ productName: i.productName, quantity: i.quantity, price: i.price, image: i.image, productId: i.productId })),
+      items: o.items.map((i: any) => ({ productName: i.productName, variantName: i.variantName, quantity: i.quantity, price: i.price, image: i.image, productId: i.productId })),
     },
   });
 };

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
+import { VariantEditor, rowsToVariants, variantsToRows } from '../components/VariantEditor';
 import { adminProductService } from '../../services/admin/productService';
 import { adminCategoryService } from '../../services/admin/categoryService';
 import { adminCollectionService } from '../../services/admin/collectionService';
@@ -21,6 +22,8 @@ export default function EditProduct() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [optionName, setOptionName] = useState('');
+  const [variantRows, setVariantRows] = useState([]);
 
   useEffect(() => {
     Promise.all([adminCategoryService.getAll(), adminCollectionService.getAll(), adminProductService.getById(id)])
@@ -30,6 +33,8 @@ export default function EditProduct() {
         // Form controls need '' rather than null for empty optional fields (the API saves '' as "none").
         setFormData({ ...productResponse.data, collection: productResponse.data?.collection ?? '' });
         setImageUrls(productResponse.data?.images || []);
+        setOptionName(productResponse.data?.optionName || '');
+        setVariantRows(variantsToRows(productResponse.data?.variants));
       })
       .catch((err) => setError(err.message || 'Failed to load product'));
   }, [id, navigate]);
@@ -79,12 +84,20 @@ export default function EditProduct() {
     e.preventDefault();
     setSaving(true);
     setError('');
+    const { error: variantError, variants = [] } = rowsToVariants(variantRows);
+    if (variantError) { setError(variantError); setSaving(false); return; }
+    const onSale = variants.filter((v) => v.isActive);
+    if (variants.length && !onSale.length) { setError('At least one option must be on sale'); setSaving(false); return; }
+    const { variantCount: _variantCount, ...fields } = formData;
     const updatedProduct = {
-      ...formData,
-      price: Number(formData.price),
-      originalPrice: formData.originalPrice ? Number(formData.originalPrice) : null,
-      stock: Number(formData.stock),
+      ...fields,
+      // With options, the product's price and stock follow them (the server recalculates these too).
+      price: onSale.length ? Math.min(...onSale.map((v) => v.price)) : Number(formData.price),
+      originalPrice: onSale.length ? null : formData.originalPrice ? Number(formData.originalPrice) : null,
+      stock: onSale.length ? onSale.reduce((sum, v) => sum + v.stock, 0) : Number(formData.stock),
       images: imageUrls,
+      optionName: variants.length ? optionName.trim() || 'Option' : null,
+      variants,
     };
     try {
       await adminProductService.update(id, updatedProduct);
@@ -196,7 +209,9 @@ export default function EditProduct() {
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">Selling Price (₹) *</label>
                 <input
                   type="number"
-                  required
+                  required={!variantRows.length}
+                  disabled={variantRows.length > 0}
+                  title={variantRows.length ? 'Set per option below' : undefined}
                   min="0"
                   value={formData.price}
                   onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))}
@@ -209,6 +224,7 @@ export default function EditProduct() {
                 <input
                   type="number"
                   min="0"
+                  disabled={variantRows.length > 0}
                   value={formData.originalPrice || ''}
                   onChange={(e) => setFormData(prev => ({ ...prev, originalPrice: e.target.value }))}
                   className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none"
@@ -219,7 +235,9 @@ export default function EditProduct() {
                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">Stock Quantity *</label>
                 <input
                   type="number"
-                  required
+                  required={!variantRows.length}
+                  disabled={variantRows.length > 0}
+                  title={variantRows.length ? 'Set per option below' : undefined}
                   min="0"
                   value={formData.stock}
                   onChange={(e) => setFormData(prev => ({ ...prev, stock: e.target.value }))}
@@ -239,6 +257,13 @@ export default function EditProduct() {
               </div>
             </div>
           </div>
+
+          <VariantEditor
+            optionName={optionName}
+            rows={variantRows}
+            onOptionNameChange={setOptionName}
+            onRowsChange={setVariantRows}
+          />
 
           {/* Detailed Description & Formula Card */}
           <div className="bg-white border border-gray-200/80 rounded-xl p-6 shadow-2xs space-y-4">

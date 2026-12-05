@@ -27,6 +27,7 @@ export default function ProductDetails() {
     ? { title: product.name, description: product.shortDescription || product.description, image: product.images?.[0], path: `/product/${product.slug || product.id}`, type: 'product', jsonLd: productJsonLd(product) }
     : { title: loading ? 'Loading…' : 'Product not found', noindex: !loading });
   const [qty, setQty] = useState(1);
+  const [variantId, setVariantId] = useState(null);
   const [toast, setToast] = useState(null);
   const [adding, setAdding] = useState(false);
   const { addToCart } = useCart();
@@ -39,6 +40,10 @@ export default function ProductDetails() {
         if (response.success && response.data?.product) {
           const prod = response.data.product;
           setProduct(prod);
+          // Preselect the first option that's in stock (or the first option if all are sold out).
+          const firstVariant = prod.variants?.find((v) => v.stock > 0) || prod.variants?.[0];
+          setVariantId(firstVariant?.id || null);
+          setQty(1);
           trackEvent('view_item', { currency: 'INR', value: Number(prod.price), items: [analyticsItem(prod)] });
           const relatedResponse = await productService.getProducts({
             category: prod.category,
@@ -65,17 +70,23 @@ export default function ProductDetails() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [id]);
 
-  const discount = product?.originalPrice && Number(product.originalPrice) > Number(product.price)
-    ? Math.round(((Number(product.originalPrice) - Number(product.price)) / Number(product.originalPrice)) * 100)
-    : 0;
+  // With variants, price and stock come from the chosen option.
+  const variants = product?.variants || [];
+  const variant = variants.find((v) => v.id === variantId) || null;
+  const offer = variant || product;
+  const stock = offer?.stock ?? 0;
+  const price = Number(offer?.price || 0);
+  const originalPrice = offer?.originalPrice ? Number(offer.originalPrice) : null;
+  const discount = originalPrice && originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
 
   const handleAddToCart = async () => {
-    if (!product || product.stock <= 0) return;
+    if (!product || stock <= 0) return;
+    if (variants.length && !variant) { setToast(`Please choose a ${(product.optionName || 'option').toLowerCase()}`); return; }
     setAdding(true);
     try {
-      const result = await addToCart(product, qty);
+      const result = await addToCart(product, qty, variant);
       if (result.success) {
-        setToast(`Added ${qty} × ${product.name} to your bag`);
+        setToast(`Added ${qty} × ${product.name}${variant ? ` (${variant.name})` : ''} to your bag`);
       } else {
         setToast(result.message || 'Failed to add to cart');
       }
@@ -217,12 +228,12 @@ export default function ProductDetails() {
             <div className="p-4 bg-white border border-[#E8E4DC] rounded-xs shadow-2xs">
               <div className="flex items-baseline gap-3 mb-1">
                 <span className="font-serif text-3xl font-normal text-[#1F1A16]">
-                  ₹{Number(product.price).toLocaleString()}
+                  ₹{price.toLocaleString()}
                 </span>
-                {product.originalPrice && Number(product.originalPrice) > Number(product.price) && (
+                {discount > 0 && (
                   <>
                     <span className="text-sm text-[#8C8178] line-through font-light">
-                      ₹{Number(product.originalPrice).toLocaleString()}
+                      ₹{originalPrice.toLocaleString()}
                     </span>
                     <span className="text-[9px] tracking-wider uppercase font-bold bg-[#1F1A16] text-white px-2 py-0.5 rounded-2xs">
                       {discount}% OFF
@@ -261,23 +272,51 @@ export default function ProductDetails() {
               </div>
             </div>
 
+            {/* Variant picker */}
+            {variants.length > 0 && (
+              <div>
+                <p className="text-[10px] tracking-[0.2em] uppercase text-[#8C8178] mb-2">
+                  {product.optionName || 'Option'}{variant ? <>: <span className="text-[#1F1A16] font-semibold">{variant.name}</span></> : null}
+                </p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={product.optionName || 'Option'}>
+                  {variants.map((v) => {
+                    const selected = v.id === variantId;
+                    const soldOut = v.stock <= 0;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => { setVariantId(v.id); setQty(1); }}
+                        className={`min-w-[3.5rem] px-4 py-2.5 text-xs border transition-colors ${selected ? 'border-[#1F1A16] bg-[#1F1A16] text-white' : 'border-[#E4DDD2] bg-white text-[#1F1A16] hover:border-[#1F1A16]'} ${soldOut ? 'line-through opacity-50' : ''}`}
+                        title={soldOut ? `${v.name} — sold out` : v.name}
+                      >
+                        {v.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Quantity Selector & Add to Bag CTA */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center gap-3">
                 <QuantitySelector
                   qty={qty}
-                  onIncrease={() => setQty((q) => Math.min(q + 1, product.stock || 10))}
+                  onIncrease={() => setQty((q) => Math.min(q + 1, stock || 1))}
                   onDecrease={() => setQty((q) => Math.max(q - 1, 1))}
-                  max={product.stock || 10}
+                  max={stock || 1}
                 />
 
                 <Button
                   onClick={handleAddToCart}
-                  disabled={product.stock <= 0 || adding}
+                  disabled={stock <= 0 || adding}
                   className="flex-1 py-4 bg-[#1F1A16] hover:bg-[#3A322B] text-white text-[11px] tracking-[0.2em] font-semibold flex items-center justify-center gap-2"
                 >
                   <ShoppingBag size={15} />
-                  <span>{product.stock <= 0 ? 'OUT OF STOCK' : adding ? 'ADDING…' : 'ADD TO BAG'}</span>
+                  <span>{stock <= 0 ? (variant ? `${variant.name.toUpperCase()} IS SOLD OUT` : 'OUT OF STOCK') : adding ? 'ADDING…' : 'ADD TO BAG'}</span>
                 </Button>
 
                 <button
@@ -296,10 +335,10 @@ export default function ProductDetails() {
               </div>
 
               {/* Stock Warning Notice */}
-              {product.stock > 0 && product.stock <= 8 && (
+              {stock > 0 && stock <= 8 && (
                 <p className="text-[11px] text-amber-700 font-medium flex items-center gap-1.5">
                   <Clock size={13} />
-                  <span>Only {product.stock} units remaining in this harvest batch.</span>
+                  <span>Only {stock} units remaining in this harvest batch.</span>
                 </p>
               )}
             </div>

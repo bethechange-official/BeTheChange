@@ -21,48 +21,18 @@ const storeCoupon = (code) => {
 function cartReducer(state, action) {
   switch (action.type) {
     case 'SET_CART': {
+      // Each bag line is the product plus the line's own price, variant and stock (a variant has its own).
       const items = action.payload.items?.map(item => ({
         ...item.product,
+        price: item.price,
+        variant: item.variant || null,
+        stock: item.variant ? item.variant.stock : item.product.stock,
         qty: item.quantity,
         cartItemId: item.id,
         itemTotal: item.price * item.quantity,
       })) || [];
       const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
       // Preserve existing coupon/discount when reloading cart
-      return { ...state, items, subtotal };
-    }
-    case 'ADD_ITEM': {
-      const items = [...state.items];
-      const existing = items.find(i => i.id === action.payload.product.id);
-      if (existing) {
-        existing.qty += action.payload.quantity;
-        existing.itemTotal = existing.price * existing.qty;
-      } else {
-        items.push({
-          ...action.payload.product,
-          qty: action.payload.quantity,
-          cartItemId: action.payload.cartItemId,
-          itemTotal: action.payload.product.price * action.payload.quantity,
-        });
-      }
-      const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-      return { ...state, items, subtotal };
-    }
-    case 'UPDATE_QTY': {
-      if (action.payload.qty < 1) {
-        const items = state.items.filter(i => i.id !== action.payload.id);
-        const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-        return { ...state, items, subtotal };
-      }
-      const items = state.items.map(i =>
-        i.id === action.payload.id ? { ...i, qty: action.payload.qty, itemTotal: i.price * action.payload.qty } : i
-      );
-      const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-      return { ...state, items, subtotal };
-    }
-    case 'REMOVE_ITEM': {
-      const items = state.items.filter(i => i.id !== action.payload.id);
-      const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
       return { ...state, items, subtotal };
     }
     case 'APPLY_COUPON': {
@@ -116,11 +86,12 @@ export function CartProvider({ children }) {
       .catch(() => undefined);
   }, []);
 
-  const addToCart = useCallback(async (product, quantity = 1) => {
+  const addToCart = useCallback(async (product, quantity = 1, variant = null) => {
     try {
-      const response = await cartService.addToCart(product.id, quantity);
+      const response = await cartService.addToCart(product.id, quantity, variant?.id);
       if (response.success) {
-        trackEvent('add_to_cart', { currency: 'INR', value: Number(product.price) * quantity, items: [analyticsItem(product, quantity)] });
+        const price = Number(variant?.price ?? product.price);
+        trackEvent('add_to_cart', { currency: 'INR', value: price * quantity, items: [{ ...analyticsItem(product, quantity), price, item_variant: variant?.name }] });
         loadCart();
         return { success: true };
       }
@@ -130,9 +101,9 @@ export function CartProvider({ children }) {
     }
   }, [loadCart]);
 
-  const updateQuantity = useCallback(async (productId, qty) => {
+  const updateQuantity = useCallback(async (cartItemId, qty) => {
     try {
-      const response = await cartService.updateCartItem(productId, qty);
+      const response = await cartService.updateCartItem(cartItemId, qty);
       if (response.success) {
         loadCart();
         return { success: true };
@@ -143,9 +114,9 @@ export function CartProvider({ children }) {
     }
   }, [loadCart]);
 
-  const removeFromCart = useCallback(async (productId) => {
+  const removeFromCart = useCallback(async (cartItemId) => {
     try {
-      const response = await cartService.removeFromCart(productId);
+      const response = await cartService.removeFromCart(cartItemId);
       if (response.success) {
         loadCart();
         return { success: true };

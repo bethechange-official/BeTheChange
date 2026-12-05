@@ -34,7 +34,7 @@ export default function OrderSuccess() {
       value: Number(state.totalAmount || 0),
       shipping: Number(state.shippingFee || 0),
       coupon: state.couponCode || undefined,
-      items: (state.items || []).map((i) => ({ item_id: i.productId, item_name: i.productName, price: Number(i.price), quantity: i.quantity })),
+      items: (state.items || []).map((i) => ({ item_id: i.productId, item_name: i.productName, item_variant: i.variantName || undefined, price: Number(i.price), quantity: i.quantity })),
     });
   }, [state]);
 
@@ -102,7 +102,7 @@ export default function OrderSuccess() {
                   <img src={item.image} alt={item.productName} className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1">
-                  <p className="font-serif text-sm text-[#1F1A16]">{item.productName}</p>
+                  <p className="font-serif text-sm text-[#1F1A16]">{item.productName}{item.variantName && <span className="text-[#8C8178]"> · {item.variantName}</span>}</p>
                   <p className="text-xs text-[#8C8178]">Qty: {item.quantity}</p>
                 </div>
                 <span className="text-sm text-[#1F1A16]">₹{(Number(item.price) * item.quantity).toLocaleString()}</span>
