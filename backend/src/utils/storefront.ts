@@ -17,6 +17,7 @@ export const formatProduct = <T extends { price: Prisma.Decimal; originalPrice: 
   price: Number(product.price),
   originalPrice: product.originalPrice === null ? null : Number(product.originalPrice),
   images: product.images.map((image) => image.url),
+  ...("ratingAverage" in product ? { ratingAverage: Number((product as { ratingAverage: Prisma.Decimal }).ratingAverage) } : {}),
 });
 
 export const cartInclude = {

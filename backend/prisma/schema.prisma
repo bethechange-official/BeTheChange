@@ -72,6 +72,7 @@ model User {
   addresses    Address[]
   passwordResets PasswordResetToken[]
   wishlist     WishlistItem[]
+  reviews      Review[]
   cart         Cart?
   orders       Order[]
   createdAt    DateTime  @default(now())
@@ -104,6 +105,10 @@ model Product {
   cartItems         CartItem[]
   orderItems        OrderItem[]
   wishlistedBy      WishlistItem[]
+  reviews           Review[]
+  // Kept in sync with published reviews (utils/reviews.ts) so listings don't aggregate on every request.
+  ratingAverage     Decimal        @default(0) @db.Decimal(3, 2)
+  ratingCount       Int            @default(0)
   categoryRel       Category       @relation("ProductCategory", fields: [category], references: [name], onUpdate: Cascade, onDelete: Restrict)
   collectionRel     Collection?    @relation("ProductCollection", fields: [collection], references: [name], onUpdate: Cascade, onDelete: SetNull)
   createdAt         DateTime       @default(now())
@@ -361,4 +366,26 @@ model WishlistItem {
   @@unique([userId, productId])
   @@index([productId])
   @@map("wishlist_items")
+}
+
+// One review per customer per product. Published immediately; admins can hide or delete it.
+model Review {
+  id                 String   @id @default(uuid()) @db.Uuid
+  productId          String   @db.Uuid
+  userId             String   @db.Uuid
+  product            Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorName         String   @db.VarChar(120)
+  rating             Int
+  title              String?  @db.VarChar(120)
+  body               String   @db.VarChar(2000)
+  isVerifiedPurchase Boolean  @default(false)
+  isPublished        Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([productId, userId])
+  @@index([productId, isPublished, createdAt])
+  @@index([isPublished, createdAt])
+  @@map("reviews")
 }

@@ -687,6 +687,34 @@ export const adminApi = {
     return handleResponse(response);
   },
 
+  async getReviews(params: { page?: number; limit?: number; search?: string; status?: 'Published' | 'Hidden' } = {}): Promise<ApiResponse<Array<Record<string, any>>>> {
+    const searchParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== '') searchParams.append(key, String(value));
+    });
+    const response = await fetch(`${API_BASE_URL}/admin/reviews?${searchParams}`, {
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    });
+    return handleResponse(response);
+  },
+
+  async setReviewPublished(id: string, isPublished: boolean): Promise<ApiResponse> {
+    const response = await fetch(`${API_BASE_URL}/admin/reviews/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ isPublished }),
+    });
+    return handleResponse(response);
+  },
+
+  async deleteReview(id: string): Promise<ApiResponse> {
+    const response = await fetch(`${API_BASE_URL}/admin/reviews/${id}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    });
+    return handleResponse(response);
+  },
+
   async getCustomers(params: {
     page?: number;
     limit?: number;
