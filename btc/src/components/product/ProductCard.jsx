@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Plus } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useWishlist } from '../../context/WishlistContext';
 
 export function ProductCard({ product, onAddToCart }) {
-  const [wishlisted, setWishlisted] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [adding, setAdding] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const { addToCart } = useCart();
+  const wishlist = useWishlist();
+  const wishlisted = wishlist?.has(product.id) ?? false;
 
   const soldOut = product.stock <= 0;
   const href = `/product/${product.slug || product.id}`;
@@ -61,7 +63,7 @@ export function ProductCard({ product, onAddToCart }) {
         )}
 
         <button
-          onClick={(e) => { e.preventDefault(); setWishlisted(w => !w); }}
+          onClick={(e) => { e.preventDefault(); wishlist?.toggle(product.id).catch(() => undefined); }}
           className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center bg-[#F8F5F0]/80 backdrop-blur-sm text-[#1F1A16] transition-all duration-300 hover:bg-white sm:opacity-0 sm:group-hover:opacity-100"
           aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
         >

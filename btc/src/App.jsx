@@ -3,6 +3,7 @@ import { LEGACY_CATEGORY_REDIRECTS } from './utils/categories';
 import { lazy, Suspense } from 'react';
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
+import { WishlistProvider } from './context/WishlistContext';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 
@@ -17,6 +18,7 @@ const Login = lazy(() => import('./pages/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const TrackOrder = lazy(() => import('./pages/TrackOrder'));
+const Wishlist = lazy(() => import('./pages/Wishlist'));
 const PolicyPage = lazy(() => import('./pages/Policy').then((m) => ({ default: m.PolicyPage })));
 const FaqPage = lazy(() => import('./pages/Policy').then((m) => ({ default: m.FaqPage })));
 const Register = lazy(() => import('./pages/Register'));
@@ -65,6 +67,7 @@ function AppContent() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/track-order" element={<TrackOrder />} />
+        <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/policies/:slug" element={<PolicyPage />} />
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/register" element={<Register />} />
@@ -104,7 +107,9 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <CartProvider>
-          <AppContent />
+          <WishlistProvider>
+            <AppContent />
+          </WishlistProvider>
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>

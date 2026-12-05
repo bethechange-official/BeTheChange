@@ -9,15 +9,17 @@ import { ProductGrid } from '../components/product/ProductGrid';
 import { Toast } from '../components/ui/Toast';
 import { useCart } from '../context/CartContext';
 import { productService } from '../services/productService';
+import { useWishlist } from '../context/WishlistContext';
 
 export default function ProductDetails() {
+  const wishlist = useWishlist();
   const { id } = useParams();
   const [product, setProduct] = useState(null);
+  const wishlisted = product ? wishlist.has(product.id) : false;
   const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
   const [toast, setToast] = useState(null);
-  const [wishlisted, setWishlisted] = useState(false);
   const [adding, setAdding] = useState(false);
   const { addToCart } = useCart();
 
@@ -266,11 +268,13 @@ export default function ProductDetails() {
                 <button
                   type="button"
                   onClick={() => {
-                    setWishlisted((w) => !w);
-                    setToast(wishlisted ? 'Removed from wishlist' : 'Saved to wishlist');
+                    wishlist.toggle(product.id)
+                      .then((saved) => setToast(saved ? 'Saved to wishlist' : 'Removed from wishlist'))
+                      .catch((err) => setToast(err.message || 'Could not update your wishlist'));
                   }}
                   className="w-12 h-12 border border-[#E8E4DC] bg-white flex items-center justify-center hover:border-[#1F1A16] transition-colors shadow-2xs"
-                  aria-label="Wishlist"
+                  aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                  aria-pressed={wishlisted}
                 >
                   <Heart size={18} fill={wishlisted ? '#1F1A16' : 'none'} className="text-[#1F1A16]" />
                 </button>
