@@ -52,9 +52,9 @@ export default function Login() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center"
         >
-          <div className="h-12 w-12 bg-black text-white flex items-center justify-center rounded-xl mx-auto shadow-lg text-xl font-serif font-bold tracking-wider mb-6">
-            B
-          </div>
+          <Link to="/" className="inline-block mb-6" aria-label="Be The Change home">
+            <img src="/logo.png" alt="Be The Change" className="h-20 w-auto mx-auto object-contain" />
+          </Link>
           <h2 className="text-3xl font-bold tracking-tight text-gray-900">
             Welcome back
           </h2>
