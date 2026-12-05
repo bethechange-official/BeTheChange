@@ -133,12 +133,13 @@ Back up both systems independently:
 
 Test a database and image restore periodically. A database backup alone does not contain the uploaded image bytes.
 
-## WhatsApp order alerts (optional)
+## Order email alerts (optional)
 
-Every new order can be sent automatically to the admin's WhatsApp (+91 63008 36017) through Meta's WhatsApp
-Business Cloud API. It stays off until `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` are set in the
-backend environment. Orders work normally either way, and each order in admin shows its WhatsApp status with a
-Resend button. Setup steps and the message template to register are in `backend/WHATSAPP.md`.
+Every new order is emailed to the admin with its full details, sent from a Gmail account through Gmail's SMTP
+server. It stays off until `GMAIL_USER` and `GMAIL_APP_PASSWORD` (a 16-character Google App Password, not the
+Gmail password) are set in the backend environment; `ADMIN_NOTIFY_EMAIL` chooses the recipients. Orders work
+normally either way, and each order in admin shows its email status with a Resend button. The VPS must allow
+outbound connections to `smtp.gmail.com:465`. Setup steps are in `backend/EMAIL_NOTIFICATIONS.md`.
 
 ## End-to-end tests
 
