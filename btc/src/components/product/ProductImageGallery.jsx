@@ -29,9 +29,9 @@ export function ProductImageGallery({ images = [], name = 'Product' }) {
   return (
     <div className="flex flex-col gap-4 select-none">
       {/* Main Image Viewport */}
-      {/* On large screens the square is capped to the space below the header, so the whole photo shows without scrolling. */}
+      {/* Portrait frame; the page sizes its column so it fits below the header. The whole photo always shows. */}
       <div
-        className="relative overflow-hidden bg-[#EFE9E0] border border-[#EBE7E0] aspect-[4/5] sm:aspect-square w-full lg:max-w-[calc(100vh-13rem)] lg:mx-auto rounded-xs cursor-crosshair group shadow-2xs"
+        className="relative overflow-hidden bg-[#EFE9E0] border border-[#EBE7E0] aspect-[4/5] sm:aspect-square lg:aspect-[4/5] w-full rounded-xs cursor-crosshair group shadow-2xs"
         onMouseEnter={() => setIsZoomed(true)}
         onMouseLeave={() => setIsZoomed(false)}
         onMouseMove={handleMouseMove}
@@ -81,7 +81,7 @@ export function ProductImageGallery({ images = [], name = 'Product' }) {
 
       {/* Thumbnails Row */}
       {validImages.length > 1 && (
-        <div className="flex gap-2.5 overflow-x-auto pb-1 scrollbar-none w-full lg:max-w-[calc(100vh-13rem)] lg:mx-auto">
+        <div className="flex gap-2.5 overflow-x-auto pb-1 scrollbar-none">
           {validImages.map((img, i) => (
             <button
               key={i}
