@@ -9,6 +9,7 @@ const footerLinks = {
     { label: 'Lip Care', to: '/category/lip-care' },
     { label: 'Hair Care', to: '/category/hair-care-products' },
     { label: 'Household', to: '/category/household-products' },
+    { label: 'Kids', to: '/category/kids' },
   ],
   Discover: [
     { label: 'About Us', to: '/about' },
