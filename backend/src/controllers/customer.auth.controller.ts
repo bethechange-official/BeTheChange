@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import { Response } from "express";
 import { prisma } from "../config/db";
 import { env } from "../config/env";
-import { AuthenticatedRequest, generateTokens } from "../middleware/auth.middleware";
+import { AuthenticatedRequest, generateTokens, readRefreshToken } from "../middleware/auth.middleware";
 import { AppError } from "../middleware/error.middleware";
 import { errorResponse, successResponse } from "../utils/apiResponse";
 import { refreshCookieOptions } from "../utils/cookies";
@@ -17,8 +17,8 @@ const publicUser = (user: { id: string; name: string; email: string; phone: stri
   role: user.role,
 });
 
-const authenticate = async (req: AuthenticatedRequest, res: Response, user: { id: string; name: string; email: string; phone: string | null; role: string }, statusCode = 200) => {
-  const { accessToken, refreshToken } = generateTokens(user.id, "user");
+const authenticate = async (req: AuthenticatedRequest, res: Response, user: { id: string; name: string; email: string; phone: string | null; role: string; tokenVersion: number }, statusCode = 200) => {
+  const { accessToken, refreshToken } = generateTokens(user.id, "user", user.tokenVersion);
   res.cookie("userRefreshToken", refreshToken, refreshCookieOptions);
   await mergeGuestCart(req, res, user.id);
   successResponse(res, "Authentication successful", { user: publicUser(user), token: accessToken }, statusCode);
@@ -39,7 +39,7 @@ export const registerCustomer = async (req: AuthenticatedRequest, res: Response)
       });
       await authenticate(req, res, user, 201);
     } catch (e: any) {
-      if (e?.code === "P2002") throw new AppError("An account with this email already exists", 409);
+      if (e?.code === "P2002") throw new AppError("An account with this email already exists. Sign in, or use \"Forgot password\" to set a new password.", 409);
       throw e;
     }
   } catch (error) {
@@ -66,11 +66,12 @@ export const refreshCustomerToken = async (req: AuthenticatedRequest, res: Respo
   try {
     const token = req.cookies?.userRefreshToken;
     if (!token) throw new AppError("Refresh token not provided", 401);
-    const decoded = jwt.verify(token, env.REFRESH_TOKEN_SECRET) as { id?: string; type?: string };
+    const decoded = jwt.verify(token, env.REFRESH_TOKEN_SECRET) as { id?: string; type?: string; v?: number };
     if (!decoded.id || decoded.type !== "user") throw new AppError("Invalid refresh token", 401);
     const user = await prisma.user.findUnique({ where: { id: decoded.id } });
     if (!user?.isActive) throw new AppError("User not found or inactive", 401);
-    const tokens = generateTokens(user.id, "user");
+    if ((decoded.v ?? 0) !== user.tokenVersion) throw new AppError("Session has ended, please sign in again", 401);
+    const tokens = generateTokens(user.id, "user", user.tokenVersion);
     res.cookie("userRefreshToken", tokens.refreshToken, refreshCookieOptions);
     successResponse(res, "Token refreshed", { token: tokens.accessToken });
   } catch (error) {
@@ -93,14 +94,16 @@ export const updateCustomerProfile = async (req: AuthenticatedRequest, res: Resp
   const user = await prisma.user.update({
     where: { id: req.user!.id },
     data: {
-      name: req.body.name === undefined ? undefined : String(req.body.name).trim(),
-      phone: req.body.phone === undefined ? undefined : String(req.body.phone).trim(),
+      name: typeof req.body.name === "string" ? req.body.name.trim() : undefined,
+      phone: req.body.phone === undefined ? undefined : (typeof req.body.phone === "string" && req.body.phone.trim()) || null,
     },
   });
   successResponse(res, "Profile updated", { user: publicUser(user) });
 };
 
-export const logoutCustomer = async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
+export const logoutCustomer = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const token = readRefreshToken(req.cookies?.userRefreshToken, "user");
+  if (token) await prisma.user.updateMany({ where: { id: token.id, tokenVersion: token.v }, data: { tokenVersion: { increment: 1 } } });
   res.clearCookie("userRefreshToken", refreshCookieOptions);
   successResponse(res, "Logged out successfully");
 };

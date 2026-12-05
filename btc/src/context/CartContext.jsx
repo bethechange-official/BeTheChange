@@ -83,6 +83,8 @@ const initialState = { items: [], subtotal: 0, coupon: null, discount: 0, coupon
 
 export function CartProvider({ children }) {
   const [state, dispatch] = useReducer(cartReducer, initialState);
+  // True until the first cart request finishes, so pages don't mistake "not loaded yet" for "empty".
+  const [cartLoading, setCartLoading] = useState(true);
   const [shippingConfig, setShippingConfig] = useState({ shippingFee: 0, freeShippingThreshold: 0 });
   const { user } = useAuth();
   const couponCodeRef = useRef(readStoredCoupon());
@@ -96,6 +98,8 @@ export function CartProvider({ children }) {
       }
     } catch (error) {
       console.error('Failed to load cart:', error);
+    } finally {
+      setCartLoading(false);
     }
   }, []);
 
@@ -234,6 +238,7 @@ export function CartProvider({ children }) {
 
   return (
     <CartContext.Provider value={{
+      cartLoading,
       ...state,
       total,
       shippingFee,

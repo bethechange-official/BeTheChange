@@ -75,7 +75,17 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many authentication attempts, please try again later" },
 });
 
+// Placing an order reserves stock without payment (COD), so it gets its own tighter limit against fake orders.
+const orderLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 15 : 1000,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { success: false, message: "Too many orders from this network. Please try again later or contact us." },
+});
+
 app.use("/api", apiLimiter);
+app.post("/api/orders", orderLimiter);
 app.use(["/api/admin/auth/login", "/api/auth/login", "/api/auth/register"], authLimiter);
 
 app.get("/api/health", (_req, res) => res.json({ success: true, status: "ok" }));

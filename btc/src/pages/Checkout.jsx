@@ -12,9 +12,9 @@ import { CouponField } from '../components/cart/CouponField';
 import { PriceBreakdown } from '../components/cart/PriceBreakdown';
 
 export default function Checkout() {
-  const { items, coupon, removeCoupon, resetCart } = useCart();
+  const { items, coupon, removeCoupon, resetCart, cartLoading } = useCart();
   const orderPlacedRef = useRef(false);
-  const { user } = useAuth();
+  const { user, refreshOrders } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -86,13 +86,13 @@ export default function Checkout() {
 
   const validate = () => {
     const e = {};
-    if (!form.name.trim()) e.name = 'Required';
-    if (!form.email.includes('@')) e.email = 'Valid email required';
-    if (form.phone.length < 10) e.phone = 'Valid phone required';
-    if (!form.addressLine1.trim()) e.addressLine1 = 'Required';
-    if (!form.city.trim()) e.city = 'Required';
-    if (!form.state.trim()) e.state = 'Required';
-    if (form.pincode.length < 6) e.pincode = 'Valid pincode required';
+    if (form.name.trim().length < 2) e.name = 'Enter your full name';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Valid email required';
+    if (form.phone.replace(/\D/g, '').length < 10) e.phone = 'Enter a 10-digit phone number';
+    if (form.addressLine1.trim().length < 5) e.addressLine1 = 'Enter your house / street (at least 5 characters)';
+    if (form.city.trim().length < 2) e.city = 'Required';
+    if (form.state.trim().length < 2) e.state = 'Required';
+    if (!/^\d{6}$/.test(form.pincode.trim())) e.pincode = 'Enter a 6-digit pincode';
     return e;
   };
 
@@ -126,6 +126,7 @@ export default function Checkout() {
         orderPlacedRef.current = true;
         navigate('/order-success', { state: response.data.order, replace: true });
         resetCart();
+        refreshOrders?.();
       } else {
         setErrors({ submit: response.message });
       }
@@ -142,6 +143,10 @@ export default function Checkout() {
       setLoading(false);
     }
   };
+
+  if (cartLoading && !orderPlacedRef.current) {
+    return <main className="min-h-[60vh] flex items-center justify-center text-sm text-[#8C8178]">Loading your bag…</main>;
+  }
 
   if (items.length === 0 && !orderPlacedRef.current) {
     return <Navigate to="/cart" replace />;

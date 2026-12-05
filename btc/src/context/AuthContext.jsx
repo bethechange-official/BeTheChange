@@ -63,12 +63,14 @@ export function AuthProvider({ children }) {
     setOrders([]);
   }, []);
 
-  useEffect(() => {
-    if (!user) return;
-    orderService.getMyOrders()
+  const refreshOrders = useCallback(() => {
+    if (!user) return Promise.resolve();
+    return orderService.getMyOrders()
       .then((response) => setOrders(response.data?.orders || []))
       .catch(() => setOrders([]));
   }, [user]);
+
+  useEffect(() => { refreshOrders(); }, [refreshOrders]);
 
   const updateProfile = useCallback(async (updatedData) => {
     if (!user) return { success: false };
@@ -94,6 +96,7 @@ export function AuthProvider({ children }) {
       logout,
       updateProfile,
       getUserOrders: () => orders,
+      refreshOrders,
     }}>
       {children}
     </AuthContext.Provider>

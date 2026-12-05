@@ -36,10 +36,10 @@ export default function EditProduct() {
 
   if (!formData) return <AdminLayout title="Edit Product"><div className="p-6 text-sm text-rose-700">{error || 'Loading product…'}</div></AdminLayout>;
 
+  // Renaming keeps the slug: changing it would break existing links to the product (edit the slug field to change it).
   const handleNameChange = (e) => {
     const val = e.target.value;
-    const autoSlug = val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    setFormData(prev => ({ ...prev, name: val, slug: autoSlug }));
+    setFormData(prev => ({ ...prev, name: val }));
   };
 
   const handleAddImageUrl = () => {
@@ -56,6 +56,12 @@ export default function EditProduct() {
   const handleImageUpload = async (event) => {
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
+    // Check the 8-image limit before uploading, so rejected images don't end up as orphaned files.
+    if (imageUrls.length + files.length > 8) {
+      setError(`A product can have at most 8 images (it has ${imageUrls.length}). Remove some first.`);
+      event.target.value = '';
+      return;
+    }
     setUploading(true);
     setError('');
     try {

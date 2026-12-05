@@ -35,7 +35,8 @@ export const contactSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(320),
-    phone: phone.optional().nullable(),
+    phone: z.string().trim().max(30).optional().nullable().transform((v) => v || null)
+      .refine((v) => v === null || v.replace(/\D/g, "").length >= 10, "Phone number must be at least 10 digits"),
     subject: z.string().trim().max(200).optional().nullable(),
     message: z.string().trim().min(10).max(5000),
   }),

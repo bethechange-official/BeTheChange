@@ -7,6 +7,17 @@ import { AppError } from "./error.middleware";
 
 type TokenPayload = { id: string; type: "admin" | "user" };
 
+/** Reads a refresh token's id and version without throwing (used to revoke it on logout). */
+export const readRefreshToken = (token: string | undefined, type: "admin" | "user"): { id: string; v: number } | null => {
+  if (!token) return null;
+  try {
+    const decoded = jwt.verify(token, env.REFRESH_TOKEN_SECRET) as { id?: string; type?: string; v?: number };
+    return decoded.id && decoded.type === type ? { id: decoded.id, v: decoded.v ?? 0 } : null;
+  } catch {
+    return null;
+  }
+};
+
 export interface AuthenticatedRequest extends Request {
   admin?: { id: string; email: string; name: string; role: string };
   user?: { id: string; email: string; name: string; role: string };
@@ -85,11 +96,12 @@ export const superAdminMiddleware = (req: AuthenticatedRequest, res: Response, n
   next();
 };
 
-export const generateTokens = (id: string, type: "admin" | "user") => ({
+/** `version` is the account's tokenVersion; bumping it (logout, password change) revokes older refresh tokens. */
+export const generateTokens = (id: string, type: "admin" | "user", version = 0) => ({
   accessToken: jwt.sign({ id, type }, env.JWT_SECRET, {
     expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions["expiresIn"],
   }),
-  refreshToken: jwt.sign({ id, type }, env.REFRESH_TOKEN_SECRET, {
+  refreshToken: jwt.sign({ id, type, v: version }, env.REFRESH_TOKEN_SECRET, {
     expiresIn: env.REFRESH_TOKEN_EXPIRES_IN as jwt.SignOptions["expiresIn"],
   }),
 });

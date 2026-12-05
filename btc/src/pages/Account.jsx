@@ -9,7 +9,7 @@ import { motion } from 'framer-motion';
 import { addressService } from '../services/addressService';
 
 export default function Account() {
-  const { user, loading: authLoading, logout, updateProfile, getUserOrders } = useAuth();
+  const { user, loading: authLoading, logout, updateProfile, getUserOrders, refreshOrders } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('orders');
   const [toast, setToast] = useState(null);
@@ -18,9 +18,15 @@ export default function Account() {
     name: user?.name || '',
     phone: user?.phone || '',
     email: user?.email || '',
-    address: user?.address || '',
   });
   const [saved, setSaved] = useState(false);
+
+  // The user is often still loading on first render (page refresh), so fill the form once it arrives.
+  useEffect(() => {
+    if (user) setProfileForm({ name: user.name || '', phone: user.phone || '', email: user.email || '' });
+  }, [user]);
+
+  useEffect(() => { refreshOrders?.(); }, [refreshOrders]);
 
   useEffect(() => {
     if (!user || activeTab !== 'addresses') return;
@@ -284,12 +290,6 @@ export default function Account() {
                     onChange={e => setProfileForm(f => ({ ...f, phone: e.target.value }))}
                   />
 
-                  <Input
-                    label="Primary Delivery Address"
-                    value={profileForm.address}
-                    onChange={e => setProfileForm(f => ({ ...f, address: e.target.value }))}
-                    placeholder="Enter default shipping address"
-                  />
 
                   <div className="pt-4">
                     <Button type="submit" size="md" className="bg-[#1F1A16] text-white hover:bg-[#3A322B] px-8 py-3.5 text-[11px] tracking-[0.2em]">

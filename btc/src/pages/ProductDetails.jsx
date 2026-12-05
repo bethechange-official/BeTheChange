@@ -31,13 +31,13 @@ export default function ProductDetails() {
           setProduct(prod);
           const relatedResponse = await productService.getProducts({
             category: prod.category,
-            limit: 4,
+            limit: 5,
           });
           if (relatedResponse.success && relatedResponse.data?.products) {
             setRelated(
               relatedResponse.data.products.filter(
                 (p) => p.id !== prod.id && p.slug !== prod.slug
-              )
+              ).slice(0, 4)
             );
           }
         } else {

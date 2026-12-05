@@ -62,6 +62,7 @@ const emptyForm = () => ({
   startDate: dateInputOffset(0),
   endDate: dateInputOffset(1),
   usageLimit: 100,
+  perCustomerLimit: '',
   usedCount: 0,
   status: 'Active',
 });
@@ -81,6 +82,7 @@ const toCouponView = (coupon) => ({
   discountType: coupon.discountType === 'PERCENTAGE' ? 'Percentage' : 'Flat',
   minOrderAmount: coupon.minimumOrderAmount,
   maxDiscountAmount: coupon.maximumDiscountAmount ?? '',
+  perCustomerLimit: coupon.perCustomerLimit ?? '',
   startDate: toDateInput(coupon.startDate),
   endDate: toDateInput(coupon.expiryDate),
   isExpired: new Date(coupon.expiryDate) < new Date(),
@@ -200,6 +202,11 @@ export default function AdminCoupons() {
         setLoading(false);
         return;
       }
+      if (formData.perCustomerLimit !== '' && (!Number.isInteger(Number(formData.perCustomerLimit)) || Number(formData.perCustomerLimit) <= 0)) {
+        setErrorMsg('Uses per customer must be a whole number above 0, or empty for no limit.');
+        setLoading(false);
+        return;
+      }
       if (!Number.isInteger(Number(formData.usageLimit)) || Number(formData.usageLimit) <= 0) {
         setErrorMsg('Usage limit must be a whole number greater than 0.');
         setLoading(false);
@@ -227,6 +234,7 @@ export default function AdminCoupons() {
         startDate: new Date(`${formData.startDate}T00:00:00`).toISOString(),
         expiryDate: new Date(`${formData.endDate}T23:59:59.999`).toISOString(),
         usageLimit: Number(formData.usageLimit),
+        perCustomerLimit: formData.perCustomerLimit === '' ? null : Number(formData.perCustomerLimit),
         isActive: formData.status === 'Active',
       };
 
@@ -276,12 +284,6 @@ export default function AdminCoupons() {
     }
   };
 
-  const filteredCoupons = coupons.filter(c => {
-    const matchesSearch = c.code.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
   const columns = [
     { header: 'Code', accessor: 'code', cell: codeCell },
     { header: 'Discount', cell: discountCell },
@@ -328,7 +330,7 @@ export default function AdminCoupons() {
 
       <DataTable
         columns={columns}
-        data={filteredCoupons}
+        data={coupons}
         searchPlaceholder="Search coupon code (e.g. BTC10)..."
         searchValue={search}
         onSearchChange={setSearch}
@@ -346,7 +348,7 @@ export default function AdminCoupons() {
         filterComponent={
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => { setStatusFilter(e.target.value); handlePageChange(1); }}
             disabled={loading}
             className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-gray-900 disabled:opacity-50"
           >
@@ -493,6 +495,18 @@ export default function AdminCoupons() {
                     min="1"
                     value={formData.usageLimit}
                     onChange={(e) => setFormData(prev => ({ ...prev, usageLimit: e.target.value }))}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">Uses per customer</label>
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="No limit"
+                    value={formData.perCustomerLimit}
+                    onChange={(e) => setFormData(prev => ({ ...prev, perCustomerLimit: e.target.value }))}
                     className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none"
                   />
                 </div>

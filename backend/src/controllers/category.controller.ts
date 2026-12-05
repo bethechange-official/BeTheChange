@@ -66,6 +66,10 @@ export const createCategory = async (req: AuthenticatedRequest, res: Response): 
       errorResponse(res, error.message, error.statusCode);
       return;
     }
+    if ((error as { code?: string })?.code === "P2002") {
+      errorResponse(res, "A category with this name or slug already exists", 409);
+      return;
+    }
     console.error("Create category error:", error);
     errorResponse(res, "Failed to create category", 500);
   }
@@ -106,6 +110,10 @@ export const updateCategory = async (req: AuthenticatedRequest, res: Response): 
   } catch (error) {
     if (error instanceof AppError) {
       errorResponse(res, error.message, error.statusCode);
+      return;
+    }
+    if ((error as { code?: string })?.code === "P2002") {
+      errorResponse(res, "A category with this name or slug already exists", 409);
       return;
     }
     console.error("Update category error:", error);
@@ -159,6 +167,10 @@ export const setCategoryProducts = async (req: AuthenticatedRequest, res: Respon
       errorResponse(res, error.message, error.statusCode);
       return;
     }
+    if ((error as { code?: string })?.code === "P2002") {
+      errorResponse(res, "A category with this name or slug already exists", 409);
+      return;
+    }
     console.error("Set category products error:", error);
     errorResponse(res, "Failed to update category products", 500);
   }
@@ -199,6 +211,10 @@ export const deleteCategory = async (req: AuthenticatedRequest, res: Response): 
   } catch (error) {
     if (error instanceof AppError) {
       errorResponse(res, error.message, error.statusCode);
+      return;
+    }
+    if ((error as { code?: string })?.code === "P2002") {
+      errorResponse(res, "A category with this name or slug already exists", 409);
       return;
     }
     console.error("Delete category error:", error);

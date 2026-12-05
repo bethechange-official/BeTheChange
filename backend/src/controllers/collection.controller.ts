@@ -66,6 +66,10 @@ export const createCollection = async (req: AuthenticatedRequest, res: Response)
       errorResponse(res, error.message, error.statusCode);
       return;
     }
+    if ((error as { code?: string })?.code === "P2002") {
+      errorResponse(res, "A collection with this name or slug already exists", 409);
+      return;
+    }
     console.error("Create collection error:", error);
     errorResponse(res, "Failed to create collection", 500);
   }
@@ -106,6 +110,10 @@ export const updateCollection = async (req: AuthenticatedRequest, res: Response)
   } catch (error) {
     if (error instanceof AppError) {
       errorResponse(res, error.message, error.statusCode);
+      return;
+    }
+    if ((error as { code?: string })?.code === "P2002") {
+      errorResponse(res, "A collection with this name or slug already exists", 409);
       return;
     }
     console.error("Update collection error:", error);
@@ -149,6 +157,10 @@ export const setCollectionProducts = async (req: AuthenticatedRequest, res: Resp
       errorResponse(res, error.message, error.statusCode);
       return;
     }
+    if ((error as { code?: string })?.code === "P2002") {
+      errorResponse(res, "A collection with this name or slug already exists", 409);
+      return;
+    }
     console.error("Set collection products error:", error);
     errorResponse(res, "Failed to update collection products", 500);
   }
@@ -180,6 +192,10 @@ export const deleteCollection = async (req: AuthenticatedRequest, res: Response)
   } catch (error) {
     if (error instanceof AppError) {
       errorResponse(res, error.message, error.statusCode);
+      return;
+    }
+    if ((error as { code?: string })?.code === "P2002") {
+      errorResponse(res, "A collection with this name or slug already exists", 409);
       return;
     }
     console.error("Delete collection error:", error);

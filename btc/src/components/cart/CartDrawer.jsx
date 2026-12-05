@@ -34,7 +34,7 @@ export function CartDrawer({ isOpen, onClose }) {
       <div className={`fixed top-0 right-0 h-full w-full max-w-md bg-white z-[100] flex flex-col shadow-2xl transition-transform duration-500 ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#E4DDD2]">
           <h2 className="font-serif text-xl text-[#1F1A16]">Your Bag ({itemCount})</h2>
-          <button onClick={onClose} className="text-[#8C8178] hover:text-[#1F1A16] transition-colors">
+          <button onClick={onClose} aria-label="Close bag" className="text-[#8C8178] hover:text-[#1F1A16] transition-colors">
             <X size={18} />
           </button>
         </div>
