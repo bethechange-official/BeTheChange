@@ -16,6 +16,14 @@ function useCategoryOptions() {
   return ['All', ...names];
 }
 const CONCERNS = ['All', 'Hydration', 'Acne & Blemishes', 'Brightening', 'Sensitive Skin'];
+// "min-max" in rupees; an empty side means no limit.
+const PRICE_OPTIONS = [
+  { value: '', label: 'Any price' },
+  { value: '-499', label: 'Under ₹500' },
+  { value: '500-999', label: '₹500 – ₹999' },
+  { value: '1000-1999', label: '₹1,000 – ₹1,999' },
+  { value: '2000-', label: '₹2,000 & above' },
+];
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
   { value: 'price-asc', label: 'Price: Low to High' },
@@ -39,6 +47,16 @@ export function ProductFilter({ filters, onChange }) {
         options={CONCERNS}
         onChange={v => onChange({ ...filters, concern: v })}
       />
+      <FilterSelect
+        label="Price"
+        value={`${filters.minPrice || ''}${filters.minPrice || filters.maxPrice ? '-' : ''}${filters.maxPrice || ''}`}
+        options={PRICE_OPTIONS.map(o => o.label)}
+        values={PRICE_OPTIONS.map(o => o.value)}
+        onChange={v => {
+          const [minPrice = '', maxPrice = ''] = v ? v.split('-') : [];
+          onChange({ ...filters, minPrice, maxPrice });
+        }}
+      />
       <div className="ml-auto">
         <FilterSelect
           label="Sort"
@@ -56,6 +74,7 @@ function FilterSelect({ label, value, options, values, onChange }) {
   return (
     <div className="relative">
       <select
+        aria-label={label}
         value={value}
         onChange={e => onChange(e.target.value)}
         className="appearance-none bg-transparent border border-[#E4DDD2] text-[11px] tracking-widest uppercase text-[#1F1A16] pl-4 pr-8 py-2.5 focus:outline-none focus:border-[#1F1A16] cursor-pointer hover:border-[#1F1A16] transition-colors"

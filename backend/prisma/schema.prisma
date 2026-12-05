@@ -389,3 +389,17 @@ model Review {
   @@index([isPublished, createdAt])
   @@map("reviews")
 }
+
+// Newsletter sign-ups from the storefront footer. Unsubscribing keeps the row (so the address isn't re-added by mistake).
+model NewsletterSubscriber {
+  id               String    @id @default(uuid()) @db.Uuid
+  email            String    @unique @db.VarChar(320)
+  isSubscribed     Boolean   @default(true)
+  unsubscribeToken String    @unique @db.VarChar(64)
+  source           String?   @db.VarChar(40)
+  createdAt        DateTime  @default(now())
+  unsubscribedAt   DateTime?
+
+  @@index([isSubscribed, createdAt])
+  @@map("newsletter_subscribers")
+}

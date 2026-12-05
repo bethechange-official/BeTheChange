@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
+import { trackEvent } from '../utils/analytics';
 import { CheckCircle } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useSeo } from '../utils/seo';
@@ -6,6 +8,20 @@ import { useSeo } from '../utils/seo';
 export default function OrderSuccess() {
   useSeo({ title: 'Order Confirmed', noindex: true });
   const { state } = useLocation();
+
+  useEffect(() => {
+    if (!state?.orderNumber) return;
+    const key = `btc_tracked_${state.orderNumber}`;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { /* ignore */ }
+    trackEvent('purchase', {
+      transaction_id: state.orderNumber,
+      currency: 'INR',
+      value: Number(state.totalAmount || 0),
+      shipping: Number(state.shippingFee || 0),
+      coupon: state.couponCode || undefined,
+      items: (state.items || []).map((i) => ({ item_id: i.productId, item_name: i.productName, price: Number(i.price), quantity: i.quantity })),
+    });
+  }, [state]);
 
   if (!state) {
     return (

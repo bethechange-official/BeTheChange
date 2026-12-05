@@ -3,6 +3,7 @@ import { cartService } from '../services/cartService';
 import { couponService } from '../services/couponService';
 import { useAuth } from './AuthContext';
 import { settingsService } from '../services/settingsService';
+import { trackEvent, analyticsItem } from '../utils/analytics';
 
 const CartContext = createContext(null);
 
@@ -119,6 +120,7 @@ export function CartProvider({ children }) {
     try {
       const response = await cartService.addToCart(product.id, quantity);
       if (response.success) {
+        trackEvent('add_to_cart', { currency: 'INR', value: Number(product.price) * quantity, items: [analyticsItem(product, quantity)] });
         loadCart();
         return { success: true };
       }

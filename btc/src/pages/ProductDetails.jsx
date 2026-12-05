@@ -13,6 +13,7 @@ import { useWishlist } from '../context/WishlistContext';
 import { ProductReviews } from '../components/product/ProductReviews';
 import { Stars } from '../components/product/Stars';
 import { useSeo, productJsonLd } from '../utils/seo';
+import { trackEvent, analyticsItem } from '../utils/analytics';
 
 export default function ProductDetails() {
   const wishlist = useWishlist();
@@ -38,6 +39,7 @@ export default function ProductDetails() {
         if (response.success && response.data?.product) {
           const prod = response.data.product;
           setProduct(prod);
+          trackEvent('view_item', { currency: 'INR', value: Number(prod.price), items: [analyticsItem(prod)] });
           const relatedResponse = await productService.getProducts({
             category: prod.category,
             limit: 5,

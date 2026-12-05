@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useStoreSettings } from '../../utils/useStoreSettings';
+import { NewsletterForm } from '../marketing/NewsletterForm';
 
 const footerLinks = {
   Shop: [
@@ -43,16 +44,8 @@ export function Footer() {
               <em className="text-[#C9B8A3]">made slowly</em> for everyday rituals.
             </h2>
           </div>
-          <div className="lg:col-span-4 lg:text-right">
-            <p className="text-sm text-white/55 font-light leading-relaxed mb-6 lg:ml-auto max-w-sm">
-              Questions about a product or your order? Our team replies personally, usually within a day.
-            </p>
-            <Link
-              to="/contact"
-              className="inline-flex items-center gap-3 border border-white/30 hover:border-[#F8F5F0] hover:bg-white hover:text-[#1F1A16] px-8 py-4 text-[11px] tracking-[0.24em] uppercase transition-all duration-500"
-            >
-              Write to us <span aria-hidden>→</span>
-            </Link>
+          <div className="lg:col-span-4">
+            <NewsletterForm />
           </div>
         </div>
       </div>

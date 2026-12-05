@@ -11,6 +11,7 @@ import { orderService } from '../services/orderService';
 import { CouponField } from '../components/cart/CouponField';
 import { PriceBreakdown } from '../components/cart/PriceBreakdown';
 import { useSeo } from '../utils/seo';
+import { trackEvent, analyticsItem } from '../utils/analytics';
 
 export default function Checkout() {
   useSeo({ title: 'Checkout', noindex: true });
@@ -145,6 +146,14 @@ export default function Checkout() {
       setLoading(false);
     }
   };
+
+  // begin_checkout once, when the bag has loaded.
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (cartLoading || checkoutTracked.current || !items.length) return;
+    checkoutTracked.current = true;
+    trackEvent('begin_checkout', { currency: 'INR', value: items.reduce((sum, i) => sum + i.price * i.qty, 0), coupon: coupon?.code, items: items.map((i) => analyticsItem(i, i.qty)) });
+  }, [cartLoading, items, coupon]);
 
   if (cartLoading && !orderPlacedRef.current) {
     return <main className="min-h-[60vh] flex items-center justify-center text-sm text-[#8C8178]">Loading your bag…</main>;

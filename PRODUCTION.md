@@ -141,6 +141,18 @@ Gmail password) are set in the backend environment; `ADMIN_NOTIFY_EMAIL` chooses
 normally either way, and each order in admin shows its email status with a Resend button. The VPS must allow
 outbound connections to `smtp.gmail.com:465`. Setup steps are in `backend/EMAIL_NOTIFICATIONS.md`.
 
+## Analytics (optional)
+
+Google Analytics 4 and the Meta Pixel load only when their IDs are set. In GitHub → Settings → Secrets and variables →
+Actions → **Variables**, add `GA_MEASUREMENT_ID` (e.g. `G-XXXXXXX`) and/or `META_PIXEL_ID`, then redeploy the frontend.
+Page views and the e-commerce events `view_item`, `add_to_cart`, `begin_checkout`, `purchase`, `add_to_wishlist` and
+newsletter `sign_up` are sent automatically. Admin pages are never tracked.
+
+## Newsletter
+
+Footer sign-ups appear in **Admin → Subscribers**. Export the CSV to send campaigns from an email tool; the
+`unsubscribe_url` column is each subscriber's working unsubscribe link.
+
 ## End-to-end tests
 
 `tests/full-e2e.spec.ts` drives the real UI against **local** dev servers and creates/changes data, so run it

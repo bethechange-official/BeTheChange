@@ -34,6 +34,7 @@ import storefrontCollectionRoutes from "./routes/storefront.collection.routes";
 import wishlistRoutes from "./routes/wishlist.routes";
 import reviewRoutes from "./routes/review.routes";
 import { getSitemap } from "./controllers/sitemap.controller";
+import { adminSubscriberRoutes, newsletterRoutes } from "./routes/newsletter.routes";
 
 const app = express();
 app.disable("x-powered-by");
@@ -89,7 +90,7 @@ const orderLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 app.post("/api/orders", orderLimiter);
-app.use(["/api/admin/auth/login", "/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password", "/api/orders/track"], authLimiter);
+app.use(["/api/admin/auth/login", "/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password", "/api/orders/track", "/api/newsletter/subscribe"], authLimiter);
 
 app.get(["/sitemap.xml", "/api/sitemap.xml"], getSitemap);
 app.get("/api/health", (_req, res) => res.json({ success: true, status: "ok" }));
@@ -113,6 +114,7 @@ app.use("/api/admin/settings", settingsRoutes);
 app.use("/api/admin/customers", customerRoutes);
 app.use("/api/admin/banners", bannerRoutes);
 app.use("/api/admin/reviews", reviewRoutes);
+app.use("/api/admin/subscribers", adminSubscriberRoutes);
 
 app.use("/api/auth", customerAuthRoutes);
 app.use("/api/products", storefrontProductRoutes);
@@ -124,6 +126,7 @@ app.use("/api/settings", publicSettingsRoutes);
 app.use("/api/banners", storefrontBannerRoutes);
 app.use("/api/collections", storefrontCollectionRoutes);
 app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/newsletter", newsletterRoutes);
 app.use("/api", storefrontMiscRoutes);
 
 app.post(
