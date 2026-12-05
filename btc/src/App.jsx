@@ -17,6 +17,8 @@ const Login = lazy(() => import('./pages/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const TrackOrder = lazy(() => import('./pages/TrackOrder'));
+const PolicyPage = lazy(() => import('./pages/Policy').then((m) => ({ default: m.PolicyPage })));
+const FaqPage = lazy(() => import('./pages/Policy').then((m) => ({ default: m.FaqPage })));
 const Register = lazy(() => import('./pages/Register'));
 const Account = lazy(() => import('./pages/Account'));
 const About = lazy(() => import('./pages/About'));
@@ -63,6 +65,8 @@ function AppContent() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/track-order" element={<TrackOrder />} />
+        <Route path="/policies/:slug" element={<PolicyPage />} />
+        <Route path="/faq" element={<FaqPage />} />
         <Route path="/register" element={<Register />} />
         <Route path="/account" element={<Account />} />
         <Route path="/about" element={<About />} />

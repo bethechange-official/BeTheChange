@@ -211,6 +211,9 @@ export default function Register() {
                 Create Account
               </Button>
             </div>
+            <p className="text-xs text-gray-500 text-center">
+              By creating an account you agree to our <Link to="/policies/terms" className="underline">Terms</Link> and <Link to="/policies/privacy" className="underline">Privacy Policy</Link>.
+            </p>
           </form>
 
           <div className="mt-8">
