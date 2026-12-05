@@ -180,3 +180,41 @@ export const getMyOrderByNumber = async (req: AuthenticatedRequest, res: Respons
     throw error;
   }
 };
+
+/**
+ * Order lookup for anyone (guests included) who knows both the order number and the email it was placed with.
+ * Returns only what the customer saw at checkout plus status and shipment details.
+ */
+export const trackOrder = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const orderNumber = String(req.body.orderNumber).trim().toUpperCase();
+  const email = String(req.body.email).trim().toLowerCase();
+  const order = await prisma.order.findFirst({
+    where: { orderNumber, customerEmail: { equals: email, mode: "insensitive" } },
+    include: { items: true },
+  });
+  if (!order) return void errorResponse(res, "We couldn't find an order with that number and email. Check both and try again.", 404);
+  const o = formatOrder(order);
+  successResponse(res, "Order found", {
+    order: {
+      orderNumber: o.orderNumber,
+      createdAt: o.createdAt,
+      updatedAt: o.updatedAt,
+      orderStatus: o.orderStatus,
+      paymentMethod: o.paymentMethod,
+      paymentStatus: o.paymentStatus,
+      customerName: o.customerName,
+      city: o.city,
+      state: o.state,
+      pincode: o.pincode,
+      subtotal: o.subtotal,
+      discountAmount: o.discountAmount,
+      shippingFee: o.shippingFee,
+      totalAmount: o.totalAmount,
+      couponCode: o.couponCode,
+      courierName: o.courierName,
+      trackingNumber: o.trackingNumber,
+      trackingUrl: o.trackingUrl,
+      items: o.items.map((i: any) => ({ productName: i.productName, quantity: i.quantity, price: i.price, image: i.image, productId: i.productId })),
+    },
+  });
+};

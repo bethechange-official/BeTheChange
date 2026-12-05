@@ -59,6 +59,13 @@ export const createOrderSchema = z.object({
   }),
 });
 
+export const trackOrderSchema = z.object({
+  body: z.object({
+    orderNumber: z.string().trim().min(4).max(40),
+    email: z.string().trim().email().max(320),
+  }),
+});
+
 export const customerStatusSchema = z.object({
   body: z.object({ isActive: z.boolean() }),
   params: z.object({ id: uuidParam }),

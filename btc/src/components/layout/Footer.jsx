@@ -16,6 +16,7 @@ const footerLinks = {
     { label: 'Our Philosophy', to: '/about' },
   ],
   'Customer Care': [
+    { label: 'Track Your Order', to: '/track-order' },
     { label: 'Contact Us', to: '/contact' },
     { label: 'FAQs', to: '/contact' },
     { label: 'Shipping', to: '/contact' },
