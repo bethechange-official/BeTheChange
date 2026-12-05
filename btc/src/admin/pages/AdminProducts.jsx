@@ -8,6 +8,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { adminProductService } from '../../services/admin/productService';
 import { adminCategoryService } from '../../services/admin/categoryService';
+import { adminSettingsService } from '../../services/admin/settingsService';
 
 export default function AdminProducts() {
   const [products, setProducts] = useState([]);
@@ -16,6 +17,10 @@ export default function AdminProducts() {
   const debouncedSearch = useDebouncedValue(search);
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [stockFilter, setStockFilter] = useState('ALL');
+  const [lowStock, setLowStock] = useState(5);
+  useEffect(() => {
+    adminSettingsService.getAll().then((r) => { if (r?.data?.lowStockAlertThreshold) setLowStock(Number(r.data.lowStockAlertThreshold)); }).catch(() => undefined);
+  }, []);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -89,14 +94,6 @@ export default function AdminProducts() {
     }
   };
 
-  // Filter products based on search (local for immediate feedback)
-  const filteredProducts = products.filter(p => {
-    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) ||
-                          p.category.toLowerCase().includes(search.toLowerCase()) ||
-                          p.slug.toLowerCase().includes(search.toLowerCase());
-    return matchesSearch;
-  });
-
   const columns = [
     {
       header: 'Product',
@@ -135,10 +132,13 @@ export default function AdminProducts() {
       accessor: 'stock',
       cell: (row) => (
         <div className="flex items-center gap-1.5">
-          <span className={`font-semibold ${row.stock <= 5 ? 'text-rose-600 font-bold' : 'text-gray-800'}`}>
+          <span className={`font-semibold ${row.stock <= lowStock ? 'text-rose-600 font-bold' : 'text-gray-800'}`}>
             {row.stock} units
           </span>
-          {row.stock <= 5 && row.stock > 0 && (
+          {row.variantCount > 0 && (
+            <span className="text-[10px] text-gray-500">across {row.variantCount} option{row.variantCount === 1 ? '' : 's'}</span>
+          )}
+          {row.stock <= lowStock && row.stock > 0 && (
             <span className="text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded">
               LOW
             </span>
@@ -151,7 +151,7 @@ export default function AdminProducts() {
       accessor: 'isActive',
       cell: (row) => (
         <StatusBadge
-          status={!row.isActive ? 'Inactive' : row.stock === 0 ? 'Out of Stock' : row.stock <= 5 ? 'Low Stock' : 'Active'}
+          status={!row.isActive ? 'Inactive' : row.stock === 0 ? 'Out of Stock' : row.stock <= lowStock ? 'Low Stock' : 'Active'}
         />
       )
     },
@@ -199,7 +199,7 @@ export default function AdminProducts() {
       {/* Table Filters */}
       <DataTable
         columns={columns}
-        data={filteredProducts}
+        data={products}
         searchPlaceholder="Search product name, category..."
         searchValue={search}
         onSearchChange={setSearch}
@@ -217,7 +217,7 @@ export default function AdminProducts() {
           <div className="flex items-center gap-2 flex-wrap">
             <select
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              onChange={(e) => { setCategoryFilter(e.target.value); handlePageChange(1); }}
               className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-gray-900"
             >
               <option value="ALL">All Categories</option>
@@ -228,12 +228,12 @@ export default function AdminProducts() {
 
             <select
               value={stockFilter}
-              onChange={(e) => setStockFilter(e.target.value)}
+              onChange={(e) => { setStockFilter(e.target.value); handlePageChange(1); }}
               className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:border-gray-900"
             >
               <option value="ALL">All Stock Status</option>
-              <option value="IN">In Stock (more than 5)</option>
-              <option value="LOW">Low Stock (5 or fewer)</option>
+              <option value="IN">In Stock (more than {lowStock})</option>
+              <option value="LOW">Low Stock ({lowStock} or fewer)</option>
               <option value="OUT">Out of Stock (0)</option>
             </select>
           </div>

@@ -21,6 +21,14 @@ export const authService = {
     return api.put('/auth/profile', data);
   },
 
+  async forgotPassword(email) {
+    return api.post('/auth/forgot-password', { email });
+  },
+
+  async resetPassword(token, password) {
+    return api.post('/auth/reset-password', { token, password });
+  },
+
   async logout() {
     return api.post('/auth/logout', {});
   },

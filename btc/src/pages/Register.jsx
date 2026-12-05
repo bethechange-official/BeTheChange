@@ -4,8 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Eye, EyeOff, Lock, Mail, User, Phone, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useSeo } from '../utils/seo';
 
 export default function Register() {
+  useSeo({ title: 'Create Account', noindex: true });
   const { register } = useAuth();
   const navigate = useNavigate();
   
@@ -211,6 +213,9 @@ export default function Register() {
                 Create Account
               </Button>
             </div>
+            <p className="text-xs text-gray-500 text-center">
+              By creating an account you agree to our <Link to="/policies/terms" className="underline">Terms</Link> and <Link to="/policies/privacy" className="underline">Privacy Policy</Link>.
+            </p>
           </form>
 
           <div className="mt-8">

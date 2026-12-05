@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { Input } from '../components/ui/Input';
@@ -10,11 +10,14 @@ import { addressService } from '../services/addressService';
 import { orderService } from '../services/orderService';
 import { CouponField } from '../components/cart/CouponField';
 import { PriceBreakdown } from '../components/cart/PriceBreakdown';
+import { useSeo } from '../utils/seo';
+import { trackEvent, analyticsItem } from '../utils/analytics';
 
 export default function Checkout() {
-  const { items, coupon, removeCoupon, resetCart } = useCart();
+  useSeo({ title: 'Checkout', noindex: true });
+  const { items, coupon, removeCoupon, resetCart, cartLoading } = useCart();
   const orderPlacedRef = useRef(false);
-  const { user } = useAuth();
+  const { user, refreshOrders } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -86,13 +89,13 @@ export default function Checkout() {
 
   const validate = () => {
     const e = {};
-    if (!form.name.trim()) e.name = 'Required';
-    if (!form.email.includes('@')) e.email = 'Valid email required';
-    if (form.phone.length < 10) e.phone = 'Valid phone required';
-    if (!form.addressLine1.trim()) e.addressLine1 = 'Required';
-    if (!form.city.trim()) e.city = 'Required';
-    if (!form.state.trim()) e.state = 'Required';
-    if (form.pincode.length < 6) e.pincode = 'Valid pincode required';
+    if (form.name.trim().length < 2) e.name = 'Enter your full name';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Valid email required';
+    if (form.phone.replace(/\D/g, '').length < 10) e.phone = 'Enter a 10-digit phone number';
+    if (form.addressLine1.trim().length < 5) e.addressLine1 = 'Enter your house / street (at least 5 characters)';
+    if (form.city.trim().length < 2) e.city = 'Required';
+    if (form.state.trim().length < 2) e.state = 'Required';
+    if (!/^\d{6}$/.test(form.pincode.trim())) e.pincode = 'Enter a 6-digit pincode';
     return e;
   };
 
@@ -126,6 +129,7 @@ export default function Checkout() {
         orderPlacedRef.current = true;
         navigate('/order-success', { state: response.data.order, replace: true });
         resetCart();
+        refreshOrders?.();
       } else {
         setErrors({ submit: response.message });
       }
@@ -142,6 +146,18 @@ export default function Checkout() {
       setLoading(false);
     }
   };
+
+  // begin_checkout once, when the bag has loaded.
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (cartLoading || checkoutTracked.current || !items.length) return;
+    checkoutTracked.current = true;
+    trackEvent('begin_checkout', { currency: 'INR', value: items.reduce((sum, i) => sum + i.price * i.qty, 0), coupon: coupon?.code, items: items.map((i) => analyticsItem(i, i.qty)) });
+  }, [cartLoading, items, coupon]);
+
+  if (cartLoading && !orderPlacedRef.current) {
+    return <main className="min-h-[60vh] flex items-center justify-center text-sm text-[#8C8178]">Loading your bag…</main>;
+  }
 
   if (items.length === 0 && !orderPlacedRef.current) {
     return <Navigate to="/cart" replace />;
@@ -249,13 +265,13 @@ export default function Checkout() {
               <h2 className="font-serif text-2xl text-[#1F1A16] mb-6">Order Summary</h2>
               <div className="space-y-4 mb-6">
                 {items.map(item => (
-                  <div key={item.id} className="flex gap-3 items-center">
+                  <div key={item.cartItemId} className="flex gap-3 items-center">
                     <div className="w-12 h-14 bg-[#EFE9E0] flex-shrink-0 overflow-hidden">
                       {(item.images?.[0] || item.image) && <img src={item.images?.[0] || item.image} alt={item.name} className="w-full h-full object-cover" />}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-serif text-sm text-[#1F1A16] truncate">{item.name}</p>
-                      <p className="text-xs text-[#8C8178]">Qty: {item.qty}</p>
+                      <p className="text-xs text-[#8C8178]">{item.variant ? `${item.variant.name} · ` : ''}Qty: {item.qty}</p>
                     </div>
                     <span className="text-sm text-[#1F1A16] flex-shrink-0">₹{(Number(item.price) * item.qty).toLocaleString()}</span>
                   </div>
@@ -264,10 +280,13 @@ export default function Checkout() {
               <CouponField />
               <PriceBreakdown />
               <Button type="submit" loading={loading} className="w-full mt-6">
-                Place Order
+                Place Order on WhatsApp
               </Button>
+              <p className="text-[11px] text-[#5E554D] text-center mt-3 leading-relaxed">
+                We'll save your order and open WhatsApp with your order details ready — just press send to confirm it with us.
+              </p>
               <p className="text-[10px] text-[#8C8178] text-center mt-3 leading-relaxed">
-                By placing your order, you agree to our Terms & Privacy Policy.
+                By placing your order, you agree to our <Link to="/policies/terms" target="_blank" className="underline">Terms</Link>, <Link to="/policies/privacy" target="_blank" className="underline">Privacy Policy</Link> and <Link to="/policies/returns" target="_blank" className="underline">Returns Policy</Link>.
               </p>
             </div>
           </div>

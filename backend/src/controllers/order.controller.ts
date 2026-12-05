@@ -6,6 +6,7 @@ import { AppError } from "../middleware/error.middleware";
 import { errorResponse, successResponse } from "../utils/apiResponse";
 import { getQueryInt, getQueryString } from "../utils/query";
 import { notifyAdminOfOrder } from "../utils/orderEmail";
+import { sendOrderStatusUpdate } from "../utils/customerEmails";
 
 const validOrderTransitions: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ["CONFIRMED", "CANCELLED"],
@@ -64,7 +65,7 @@ export const getOrders = async (req: AuthenticatedRequest, res: Response): Promi
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { [sort]: direction },
-        include: { items: { select: { id: true, productName: true, price: true, quantity: true, image: true } } },
+        include: { items: { select: { id: true, productName: true, variantName: true, price: true, quantity: true, image: true } } },
       }),
       prisma.order.count({ where }),
     ]);
@@ -83,7 +84,7 @@ export const getOrderById = async (req: AuthenticatedRequest, res: Response): Pr
     const order = await prisma.order.findUnique({
       where: { id: String(req.params.id) },
       include: {
-        items: { select: { id: true, productId: true, productName: true, price: true, quantity: true, image: true } },
+        items: { select: { id: true, productId: true, productName: true, variantName: true, price: true, quantity: true, image: true } },
         coupon: { select: { code: true, discountType: true, discountValue: true } },
       },
     });
@@ -123,8 +124,10 @@ export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response
       throw new AppError(`Cannot transition payment from ${order.paymentStatus} to ${paymentStatus}`, 400);
     }
 
-    // A refunded order's money has gone back, so its payment can't stay PAID (it would still count as revenue).
-    const nextPaymentStatus = orderStatus === "REFUNDED" && order.paymentStatus === "PAID" && !paymentStatus ? "REFUNDED" : paymentStatus;
+    // A refunded or cancelled order's money goes back, so its payment can't stay PAID (it would still count as revenue).
+    const nextPaymentStatus = (orderStatus === "REFUNDED" || orderStatus === "CANCELLED") && order.paymentStatus === "PAID" && !paymentStatus
+      ? "REFUNDED"
+      : paymentStatus;
 
     const updated = await prisma.$transaction(async (tx) => {
       // Claim the transition atomically: if another admin changed this order since we read it, nothing matches
@@ -140,6 +143,9 @@ export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response
           if (item.productId) {
             await tx.product.updateMany({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
           }
+          if (item.variantId) {
+            await tx.productVariant.updateMany({ where: { id: item.variantId }, data: { stock: { increment: item.quantity } } });
+          }
         }
         // Give the coupon use back so a cancelled order doesn't count against the usage limit.
         if (order.couponId) {
@@ -149,16 +155,25 @@ export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response
       return tx.order.findUniqueOrThrow({
         where: { id },
         include: {
-          items: { select: { id: true, productId: true, productName: true, price: true, quantity: true, image: true } },
+          items: { select: { id: true, productId: true, productName: true, variantName: true, price: true, quantity: true, image: true } },
           coupon: { select: { code: true, discountType: true, discountValue: true } },
         },
       });
     });
 
     successResponse(res, "Order updated successfully", formatOrder(updated));
+    if (orderStatus && orderStatus !== order.orderStatus) void sendOrderStatusUpdate(id, orderStatus);
   } catch (error) {
     if (error instanceof AppError) return void errorResponse(res, error.message, error.statusCode);
     console.error("Update order status error:", error);
     errorResponse(res, "Failed to update order", 500);
   }
+};
+
+export const updateOrderShipment = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const id = String(req.params.id);
+  const { courierName, trackingNumber, trackingUrl } = req.body as { courierName: string | null; trackingNumber: string | null; trackingUrl: string | null };
+  const result = await prisma.order.updateMany({ where: { id }, data: { courierName, trackingNumber, trackingUrl } });
+  if (!result.count) return void errorResponse(res, "Order not found", 404);
+  successResponse(res, "Shipment details saved", { courierName, trackingNumber, trackingUrl });
 };

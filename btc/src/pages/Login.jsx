@@ -4,8 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Eye, EyeOff, Lock, Mail, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useSeo } from '../utils/seo';
 
 export default function Login() {
+  useSeo({ title: 'Sign In', noindex: true });
   const { login } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -133,22 +135,12 @@ export default function Login() {
             </div>
 
             <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <input
-                  id="remember-me"
-                  name="remember-me"
-                  type="checkbox"
-                  className="h-4 w-4 text-black focus:ring-black border-gray-300 rounded cursor-pointer"
-                />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900 cursor-pointer">
-                  Remember me
-                </label>
-              </div>
+              <span />
 
               <div className="text-sm">
-                <a href="#" className="font-medium text-gray-900 hover:text-gray-700">
+                <Link to="/forgot-password" className="font-medium text-gray-900 hover:text-gray-700">
                   Forgot password?
-                </a>
+                </Link>
               </div>
             </div>
 

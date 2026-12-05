@@ -7,9 +7,12 @@ import { Toast } from '../components/ui/Toast';
 import { User, Package, LogOut, Shield, Check, ShoppingBag, MapPin, Truck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { addressService } from '../services/addressService';
+import { OrderTimeline, ORDER_STATUS_TEXT } from '../components/order/OrderTimeline';
+import { useSeo } from '../utils/seo';
 
 export default function Account() {
-  const { user, loading: authLoading, logout, updateProfile, getUserOrders } = useAuth();
+  useSeo({ title: 'My Account', noindex: true });
+  const { user, loading: authLoading, logout, updateProfile, getUserOrders, refreshOrders } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('orders');
   const [toast, setToast] = useState(null);
@@ -18,9 +21,15 @@ export default function Account() {
     name: user?.name || '',
     phone: user?.phone || '',
     email: user?.email || '',
-    address: user?.address || '',
   });
   const [saved, setSaved] = useState(false);
+
+  // The user is often still loading on first render (page refresh), so fill the form once it arrives.
+  useEffect(() => {
+    if (user) setProfileForm({ name: user.name || '', phone: user.phone || '', email: user.email || '' });
+  }, [user]);
+
+  useEffect(() => { refreshOrders?.(); }, [refreshOrders]);
 
   useEffect(() => {
     if (!user || activeTab !== 'addresses') return;
@@ -48,7 +57,7 @@ export default function Account() {
     createdAt: new Date(order.createdAt).toLocaleString(),
     items: (order.items || []).map((item) => ({
       ...item,
-      name: item.productName,
+      name: item.variantName ? `${item.productName} (${item.variantName})` : item.productName,
       price: Number(item.price),
       images: item.image ? [item.image] : [],
     })),
@@ -223,7 +232,7 @@ export default function Account() {
                           </div>
                           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#E4DDD2] text-[10px] tracking-widest uppercase font-semibold text-[#1F1A16]">
                             <Truck size={12} className="text-emerald-700" />
-                            {order.status || 'Confirmed'}
+                            {ORDER_STATUS_TEXT[order.status] || order.status}
                           </span>
                         </div>
                       </div>
@@ -244,9 +253,14 @@ export default function Account() {
                         ))}
                       </div>
 
-                      {/* Fulfilment note */}
-                      <div className="pt-3 flex items-center justify-between border-t border-[#EFE9E0]">
-                        <p className="text-xs text-[#8C8178] font-light">Order status is updated manually by our fulfilment team.</p>
+                      <div className="pt-4 border-t border-[#EFE9E0] space-y-3">
+                        <OrderTimeline status={order.status} />
+                        {(order.courierName || order.trackingNumber) && (
+                          <p className="text-xs text-[#1F1A16]">
+                            {order.courierName}{order.trackingNumber && <> · Tracking no. <strong className="font-medium">{order.trackingNumber}</strong></>}
+                            {order.trackingUrl && <> · <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="underline">Track with courier</a></>}
+                          </p>
+                        )}
                       </div>
                     </motion.div>
                   ))}
@@ -284,12 +298,6 @@ export default function Account() {
                     onChange={e => setProfileForm(f => ({ ...f, phone: e.target.value }))}
                   />
 
-                  <Input
-                    label="Primary Delivery Address"
-                    value={profileForm.address}
-                    onChange={e => setProfileForm(f => ({ ...f, address: e.target.value }))}
-                    placeholder="Enter default shipping address"
-                  />
 
                   <div className="pt-4">
                     <Button type="submit" size="md" className="bg-[#1F1A16] text-white hover:bg-[#3A322B] px-8 py-3.5 text-[11px] tracking-[0.2em]">

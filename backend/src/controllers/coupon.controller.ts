@@ -133,6 +133,7 @@ export const createCoupon = async (req: AuthenticatedRequest, res: Response): Pr
         startDate: new Date(startDate),
         expiryDate: new Date(expiryDate),
         usageLimit: usageLimit ?? 0,
+        perCustomerLimit: (body.perCustomerLimit as number | null | undefined) ?? null,
         isActive,
       },
     });
@@ -186,6 +187,10 @@ export const updateCoupon = async (req: AuthenticatedRequest, res: Response): Pr
       throw new AppError("Expiry date must be after start date", 400);
     }
 
+    if (usageLimit !== undefined && usageLimit < existing.usedCount) {
+      throw new AppError(`Usage limit cannot be below the ${existing.usedCount} times this coupon has already been used`, 400);
+    }
+
     if (code && code.toUpperCase() !== existing.code) {
       const codeExists = await prisma.coupon.findUnique({ where: { code: code.toUpperCase() } });
       if (codeExists) {
@@ -205,6 +210,7 @@ export const updateCoupon = async (req: AuthenticatedRequest, res: Response): Pr
         startDate: startDate ? new Date(startDate) : undefined,
         expiryDate: expiryDate ? new Date(expiryDate) : undefined,
         usageLimit,
+        perCustomerLimit: body.perCustomerLimit as number | null | undefined,
         isActive,
       },
     });

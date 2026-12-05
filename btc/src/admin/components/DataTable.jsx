@@ -49,7 +49,7 @@ export function DataTable({
                 value={searchValue}
                 onChange={(e) => {
                   onSearchChange(e.target.value);
-                  if (useExternalPagination && onPageChange) onPageChange(1);
+                  if (useExternalPagination && externalPageChange) externalPageChange(1);
                   else setCurrentPage(1);
                 }}
                 placeholder={searchPlaceholder}

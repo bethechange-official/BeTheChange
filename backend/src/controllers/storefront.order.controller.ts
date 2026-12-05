@@ -7,6 +7,8 @@ import { AppError } from "../middleware/error.middleware";
 import { errorResponse, successResponse } from "../utils/apiResponse";
 import { assertCouponApplicable, calculateCartSubtotal, calculateCouponDiscount, getExistingCart } from "../utils/storefront";
 import { notifyAdminOfOrder } from "../utils/orderEmail";
+import { sendOrderConfirmation } from "../utils/customerEmails";
+import { getShippingRules, shippingFor } from "../utils/storeSettings";
 
 const formatOrder = (order: any) => ({
   ...order,
@@ -27,10 +29,21 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
     const order = await prisma.$transaction(async (tx) => {
       const cart = await tx.cart.findUnique({
         where: { id: existingCart.id },
-        include: { items: { include: { product: { include: { images: { orderBy: { sortOrder: "asc" } } } } } } },
+        include: {
+          items: {
+            include: {
+              product: { include: { images: { orderBy: { sortOrder: "asc" } }, variants: { where: { isActive: true }, select: { id: true } } } },
+              variant: true,
+            },
+          },
+        },
       });
       if (!cart?.items.length) throw new AppError("Your cart is empty", 400);
-      if (cart.items.some((item) => !item.product.isActive)) throw new AppError("One or more products are no longer available", 409);
+      // Lines for switched-off products or variants are hidden in the bag, so they are dropped here too.
+      const items = cart.items.filter((item) => item.product.isActive && (!item.variantId || item.variant?.isActive));
+      if (!items.length) throw new AppError("The items in your cart are no longer available", 409);
+      const needsOption = items.find((item) => !item.variantId && item.product.variants.length);
+      if (needsOption) throw new AppError(`Please remove ${needsOption.product.name} from your bag and add it again with an option selected`, 409);
 
       let savedAddress = null;
       if (req.user && req.body.addressId) {
@@ -50,28 +63,13 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
         throw new AppError("Complete customer and delivery address details are required", 400);
       }
 
-      let user = null;
-      if (req.user) {
-        user = await tx.user.findUnique({ where: { id: req.user.id } });
-      }
-      if (!user) {
-        user = await tx.user.findUnique({ where: { email: customerEmail } });
-        if (!user) {
-          user = await tx.user.create({
-            data: {
-              name: customerName,
-              email: customerEmail,
-              phone: customerPhone,
-              passwordHash: crypto.randomBytes(16).toString("hex"),
-              role: "CUSTOMER",
-              isActive: true,
-            },
-          });
-        }
-      }
+      // Only a signed-in customer's orders are linked to an account. A guest order is never attached to an
+      // account by email (anyone could type someone else's email) and never creates one (that would lock the
+      // email's owner out of registering). Guests can still look their order up with its number and email.
+      const userId = req.user?.id ?? null;
 
       // Prices, subtotal and discount are always recomputed here from the database; client-sent amounts are never trusted.
-      const subtotal = calculateCartSubtotal(cart.items);
+      const subtotal = calculateCartSubtotal(items);
       let coupon = null;
       let discountAmount = 0;
       const couponCode = req.body.couponCode ? String(req.body.couponCode).trim().toUpperCase() : undefined;
@@ -83,21 +81,40 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
           throw error;
         }
         discountAmount = calculateCouponDiscount(coupon, subtotal);
+        if (coupon.perCustomerLimit) {
+          const usedByCustomer = await tx.order.count({
+            where: {
+              couponId: coupon.id,
+              orderStatus: { notIn: ["CANCELLED", "REFUNDED"] },
+              OR: [{ customerEmail }, ...(userId ? [{ userId }] : [])],
+            },
+          });
+          if (usedByCustomer >= coupon.perCustomerLimit) {
+            throw new AppError(`Coupon ${couponCode} can only be used ${coupon.perCustomerLimit === 1 ? "once" : `${coupon.perCustomerLimit} times`} per customer`, 409);
+          }
+        }
       }
 
-      const settingRows = await tx.setting.findMany({ where: { key: { in: ["shippingFee", "freeShippingThreshold"] } } });
-      const settings = Object.fromEntries(settingRows.map((setting) => [setting.key, Number(setting.value)]));
-      const configuredFee = Number.isFinite(settings.shippingFee) ? Math.max(0, settings.shippingFee) : 0;
-      const freeThreshold = Number.isFinite(settings.freeShippingThreshold) ? Math.max(0, settings.freeShippingThreshold) : 0;
       const discountedSubtotal = Math.max(0, subtotal - discountAmount);
-      const shippingFee = freeThreshold > 0 && discountedSubtotal >= freeThreshold ? 0 : configuredFee;
+      const shippingFee = shippingFor(discountedSubtotal, await getShippingRules(tx));
 
-      for (const item of cart.items) {
+      for (const item of items) {
+        const label = item.variant ? `${item.product.name} (${item.variant.name})` : item.product.name;
+        if (item.variantId) {
+          // Variant stock is what limits the sale; the product's total stock follows it.
+          const variantUpdate = await tx.productVariant.updateMany({
+            where: { id: item.variantId, isActive: true, stock: { gte: item.quantity } },
+            data: { stock: { decrement: item.quantity } },
+          });
+          if (variantUpdate.count !== 1) throw new AppError(`${label} does not have enough stock`, 409);
+          await tx.product.update({ where: { id: item.productId }, data: { stock: { decrement: item.quantity } } });
+          continue;
+        }
         const stockUpdate = await tx.product.updateMany({
           where: { id: item.productId, isActive: true, stock: { gte: item.quantity } },
           data: { stock: { decrement: item.quantity } },
         });
-        if (stockUpdate.count !== 1) throw new AppError(`${item.product.name} does not have enough stock`, 409);
+        if (stockUpdate.count !== 1) throw new AppError(`${label} does not have enough stock`, 409);
       }
 
       if (coupon) {
@@ -118,7 +135,7 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
       const created = await tx.order.create({
         data: {
           orderNumber: orderNumber(),
-          userId: user.id,
+          userId,
           customerName,
           customerEmail,
           customerPhone,
@@ -137,10 +154,12 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
           couponCode: coupon?.code,
           paymentMethod: "COD" as PaymentMethod,
           items: {
-            create: cart.items.map((item) => ({
+            create: items.map((item) => ({
               productId: item.productId,
               productName: item.product.name,
-              price: item.product.price,
+              variantId: item.variantId,
+              variantName: item.variant?.name ?? null,
+              price: (item.variant ?? item.product).price,
               quantity: item.quantity,
               image: item.product.images[0]?.url || null,
             })),
@@ -156,6 +175,7 @@ export const createStorefrontOrder = async (req: AuthenticatedRequest, res: Resp
     // Email the admin after the order is committed and the customer has their response;
     // the outcome is stored on the order (and never affects it).
     void notifyAdminOfOrder(order.id);
+    void sendOrderConfirmation(order.id);
   } catch (error) {
     if (error instanceof AppError) return void errorResponse(res, error.message, error.statusCode);
     throw error;
@@ -183,4 +203,42 @@ export const getMyOrderByNumber = async (req: AuthenticatedRequest, res: Respons
     if (error instanceof AppError) return void errorResponse(res, error.message, error.statusCode);
     throw error;
   }
+};
+
+/**
+ * Order lookup for anyone (guests included) who knows both the order number and the email it was placed with.
+ * Returns only what the customer saw at checkout plus status and shipment details.
+ */
+export const trackOrder = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const orderNumber = String(req.body.orderNumber).trim().toUpperCase();
+  const email = String(req.body.email).trim().toLowerCase();
+  const order = await prisma.order.findFirst({
+    where: { orderNumber, customerEmail: { equals: email, mode: "insensitive" } },
+    include: { items: true },
+  });
+  if (!order) return void errorResponse(res, "We couldn't find an order with that number and email. Check both and try again.", 404);
+  const o = formatOrder(order);
+  successResponse(res, "Order found", {
+    order: {
+      orderNumber: o.orderNumber,
+      createdAt: o.createdAt,
+      updatedAt: o.updatedAt,
+      orderStatus: o.orderStatus,
+      paymentMethod: o.paymentMethod,
+      paymentStatus: o.paymentStatus,
+      customerName: o.customerName,
+      city: o.city,
+      state: o.state,
+      pincode: o.pincode,
+      subtotal: o.subtotal,
+      discountAmount: o.discountAmount,
+      shippingFee: o.shippingFee,
+      totalAmount: o.totalAmount,
+      couponCode: o.couponCode,
+      courierName: o.courierName,
+      trackingNumber: o.trackingNumber,
+      trackingUrl: o.trackingUrl,
+      items: o.items.map((i: any) => ({ productName: i.productName, variantName: i.variantName, quantity: i.quantity, price: i.price, image: i.image, productId: i.productId })),
+    },
+  });
 };

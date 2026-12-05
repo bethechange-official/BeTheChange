@@ -8,6 +8,8 @@ import {
   ShoppingBag,
   Settings,
   GalleryHorizontalEnd,
+  MessageSquareText,
+  Mail,
   LogOut,
   X
 } from 'lucide-react';
@@ -29,6 +31,8 @@ export function AdminSidebar({ isOpen, onClose }) {
     { to: '/admin/customers', label: 'Customers', icon: Users },
     { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
     { to: '/admin/sliders', label: 'Home Page Sliders', icon: GalleryHorizontalEnd },
+    { to: '/admin/reviews', label: 'Reviews', icon: MessageSquareText },
+    { to: '/admin/subscribers', label: 'Subscribers', icon: Mail },
     { to: '/admin/settings', label: 'Settings', icon: Settings },
   ];
 

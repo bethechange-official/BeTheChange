@@ -31,6 +31,10 @@ import publicSettingsRoutes from "./routes/public.settings.routes";
 import bannerRoutes from "./routes/banner.routes";
 import storefrontBannerRoutes from "./routes/storefront.banner.routes";
 import storefrontCollectionRoutes from "./routes/storefront.collection.routes";
+import wishlistRoutes from "./routes/wishlist.routes";
+import reviewRoutes from "./routes/review.routes";
+import { getSitemap } from "./controllers/sitemap.controller";
+import { adminSubscriberRoutes, newsletterRoutes } from "./routes/newsletter.routes";
 
 const app = express();
 app.disable("x-powered-by");
@@ -75,9 +79,20 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many authentication attempts, please try again later" },
 });
 
-app.use("/api", apiLimiter);
-app.use(["/api/admin/auth/login", "/api/auth/login", "/api/auth/register"], authLimiter);
+// Placing an order reserves stock without payment (COD), so it gets its own tighter limit against fake orders.
+const orderLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 15 : 1000,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { success: false, message: "Too many orders from this network. Please try again later or contact us." },
+});
 
+app.use("/api", apiLimiter);
+app.post("/api/orders", orderLimiter);
+app.use(["/api/admin/auth/login", "/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password", "/api/orders/track", "/api/newsletter/subscribe"], authLimiter);
+
+app.get(["/sitemap.xml", "/api/sitemap.xml"], getSitemap);
 app.get("/api/health", (_req, res) => res.json({ success: true, status: "ok" }));
 app.get("/api/ready", async (_req, res, next) => {
   try {
@@ -98,6 +113,8 @@ app.use("/api/admin/orders", orderRoutes);
 app.use("/api/admin/settings", settingsRoutes);
 app.use("/api/admin/customers", customerRoutes);
 app.use("/api/admin/banners", bannerRoutes);
+app.use("/api/admin/reviews", reviewRoutes);
+app.use("/api/admin/subscribers", adminSubscriberRoutes);
 
 app.use("/api/auth", customerAuthRoutes);
 app.use("/api/products", storefrontProductRoutes);
@@ -108,6 +125,8 @@ app.use("/api/orders", storefrontOrderRoutes);
 app.use("/api/settings", publicSettingsRoutes);
 app.use("/api/banners", storefrontBannerRoutes);
 app.use("/api/collections", storefrontCollectionRoutes);
+app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/newsletter", newsletterRoutes);
 app.use("/api", storefrontMiscRoutes);
 
 app.post(

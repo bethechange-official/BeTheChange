@@ -27,10 +27,15 @@ jobs:
           npm run build
         env:
           VITE_API_URL: https://api.bethechangeorga.com/api
+          # Optional analytics: set these as repository variables (Settings → Secrets and variables → Actions → Variables).
+          VITE_GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          VITE_META_PIXEL_ID: ${{ vars.META_PIXEL_ID }}
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: btc
+          # Wrangler 4 is needed for run_worker_first path patterns in wrangler.toml.
+          wranglerVersion: "4"
           command: deploy

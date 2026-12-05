@@ -1,7 +1,6 @@
-import nodemailer, { Transporter } from "nodemailer";
 import { prisma } from "../config/db";
-import { z } from "zod";
 import { env } from "../config/env";
+import { esc, isEmail, mailConfigProblem, rupees, sendMail } from "./mailer";
 
 /**
  * Emails the admin the full details of a new order through Gmail (SMTP with a Google App Password),
@@ -9,13 +8,6 @@ import { env } from "../config/env";
  *
  * Never throws: an email problem must not affect the order itself.
  */
-
-const rupees = (n: number) =>
-  `₹${n.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
-
-// Customer-entered text goes into HTML, so it is always escaped.
-const esc = (value: unknown) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 const loadOrder = (orderId: string) =>
   prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true } });
@@ -30,7 +22,7 @@ export const buildOrderEmail = (o: OrderForEmail) => {
   const payment = o.paymentMethod === "COD" ? "Cash on Delivery" : o.paymentMethod;
   const placedAt = o.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
   const address = [o.addressLine1, o.addressLine2, `${o.city}, ${o.state} ${o.pincode}`].filter(Boolean).join(", ");
-  const items = o.items.map((i) => ({ name: i.productName, qty: i.quantity, amount: Number(i.price) * i.quantity }));
+  const items = o.items.map((i) => ({ name: i.variantName ? `${i.productName} (${i.variantName})` : i.productName, qty: i.quantity, amount: Number(i.price) * i.quantity }));
   const couponLabel = `Coupon${o.couponCode ? ` ${o.couponCode}` : ""}`;
 
   const subject = `New order ${o.orderNumber} · ${rupees(total)} · ${o.customerName}`;
@@ -90,33 +82,13 @@ export const buildOrderEmail = (o: OrderForEmail) => {
   return { subject, text, html };
 };
 
-let transporter: Transporter | null = null;
-const getTransporter = () => {
-  transporter ??= nodemailer.createTransport({
-    service: "gmail",
-    auth: { user: env.GMAIL_USER, pass: env.GMAIL_APP_PASSWORD },
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 20000,
-  });
-  return transporter;
-};
-
-/** Test hook: route mail through another transport (e.g. nodemailer's jsonTransport). */
-export const setOrderEmailTransportForTests = (t: Transporter | null) => {
-  transporter = t;
-};
-
 const recipients = () =>
   (env.ADMIN_NOTIFY_EMAIL || env.GMAIL_USER || "").split(",").map((e) => e.trim()).filter(Boolean);
 
-const isEmail = (v: string) => z.string().email().safeParse(v).success;
-
 /** Why order emails cannot be sent with the current settings, or null when they can. */
 export const orderEmailConfigProblem = (): string | null => {
-  if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) return "Email is not set up: add GMAIL_USER and GMAIL_APP_PASSWORD to the backend .env";
-  if (!isEmail(env.GMAIL_USER)) return "GMAIL_USER is not a valid email address";
-  if (env.GMAIL_APP_PASSWORD.length !== 16) return "GMAIL_APP_PASSWORD must be the 16-character Google App Password (not the Gmail account password)";
+  const problem = mailConfigProblem();
+  if (problem) return problem;
   const bad = recipients().filter((e) => !isEmail(e));
   if (bad.length) return `ADMIN_NOTIFY_EMAIL has invalid address(es): ${bad.join(", ")}`;
   return null;
@@ -132,8 +104,7 @@ export const notifyAdminOfOrder = async (orderId: string): Promise<EmailResult> 
       result = { status: "NOT_CONFIGURED", error: problem };
     } else {
       const { subject, text, html } = buildOrderEmail(await loadOrder(orderId));
-      await getTransporter().sendMail({
-        from: { name: env.EMAIL_FROM_NAME, address: env.GMAIL_USER! },
+      await sendMail({
         to: recipients(),
         subject,
         text,

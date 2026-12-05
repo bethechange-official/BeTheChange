@@ -29,6 +29,8 @@ const schema = z.object({
   // Who receives the alerts: one or more addresses, comma-separated. Defaults to GMAIL_USER.
   ADMIN_NOTIFY_EMAIL: z.string().trim().optional(),
   EMAIL_FROM_NAME: z.string().default("Be The Change Orders"),
+  // Public storefront address used in email links (password reset, order tracking). Defaults to the first FRONTEND_URL.
+  PUBLIC_SITE_URL: z.string().trim().optional(),
   SEED_ADMIN_EMAIL: z.string().email().optional(),
   SEED_ADMIN_PASSWORD: z.string().min(12, "SEED_ADMIN_PASSWORD must be at least 12 characters").optional(),
 });

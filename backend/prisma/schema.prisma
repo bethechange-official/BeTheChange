@@ -51,6 +51,8 @@ model Admin {
   role         AdminRole @default(ADMIN)
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
+  // Bumped on logout / password change: refresh tokens carrying an older version stop working.
+  tokenVersion Int       @default(0)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -59,18 +61,22 @@ model Admin {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  name         String    @db.VarChar(120)
-  email        String    @unique @db.VarChar(320)
-  passwordHash String
-  phone        String?   @db.VarChar(30)
-  role         UserRole  @default(CUSTOMER)
-  isActive     Boolean   @default(true)
-  addresses    Address[]
-  cart         Cart?
-  orders       Order[]
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id             String               @id @default(uuid()) @db.Uuid
+  name           String               @db.VarChar(120)
+  email          String               @unique @db.VarChar(320)
+  passwordHash   String
+  phone          String?              @db.VarChar(30)
+  role           UserRole             @default(CUSTOMER)
+  isActive       Boolean              @default(true)
+  tokenVersion   Int                  @default(0)
+  addresses      Address[]
+  passwordResets PasswordResetToken[]
+  wishlist       WishlistItem[]
+  reviews        Review[]
+  cart           Cart?
+  orders         Order[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
   @@index([isActive])
   @@index([createdAt])
@@ -78,30 +84,39 @@ model User {
 }
 
 model Product {
-  id                String         @id @default(uuid()) @db.Uuid
-  name              String         @db.VarChar(180)
-  slug              String         @unique @db.VarChar(200)
-  shortDescription  String?        @db.VarChar(500)
+  id                String           @id @default(uuid()) @db.Uuid
+  name              String           @db.VarChar(180)
+  slug              String           @unique @db.VarChar(200)
+  shortDescription  String?          @db.VarChar(500)
   description       String?
-  price             Decimal        @db.Decimal(12, 2)
-  originalPrice     Decimal?       @db.Decimal(12, 2)
-  category          String         @db.VarChar(120)
-  collection        String?        @db.VarChar(120)
-  skinConcern       String?        @db.VarChar(120)
-  size              String?        @db.VarChar(80)
-  stock             Int            @default(0)
+  price             Decimal          @db.Decimal(12, 2)
+  originalPrice     Decimal?         @db.Decimal(12, 2)
+  category          String           @db.VarChar(120)
+  collection        String?          @db.VarChar(120)
+  skinConcern       String?          @db.VarChar(120)
+  size              String?          @db.VarChar(80)
+  stock             Int              @default(0)
   ingredients       String?
   benefits          String?
   usageInstructions String?
-  isFeatured        Boolean        @default(false)
-  isActive          Boolean        @default(true)
+  isFeatured        Boolean          @default(false)
+  isActive          Boolean          @default(true)
+  // Variants (e.g. optionName "Size" with variants "50 ml", "100 ml"). When a product has active variants, its
+  // price is the lowest variant price and its stock the total variant stock (kept in sync by utils/variants.ts).
+  optionName        String?          @db.VarChar(40)
+  variants          ProductVariant[]
   images            ProductImage[]
   cartItems         CartItem[]
   orderItems        OrderItem[]
-  categoryRel       Category       @relation("ProductCategory", fields: [category], references: [name], onUpdate: Cascade, onDelete: Restrict)
-  collectionRel     Collection?    @relation("ProductCollection", fields: [collection], references: [name], onUpdate: Cascade, onDelete: SetNull)
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  wishlistedBy      WishlistItem[]
+  reviews           Review[]
+  // Kept in sync with published reviews (utils/reviews.ts) so listings don't aggregate on every request.
+  ratingAverage     Decimal          @default(0) @db.Decimal(3, 2)
+  ratingCount       Int              @default(0)
+  categoryRel       Category         @relation("ProductCategory", fields: [category], references: [name], onUpdate: Cascade, onDelete: Restrict)
+  collectionRel     Collection?      @relation("ProductCollection", fields: [collection], references: [name], onUpdate: Cascade, onDelete: SetNull)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
   @@index([category, isActive])
   @@index([collection, isActive])
@@ -109,6 +124,27 @@ model Product {
   @@index([isFeatured, isActive])
   @@index([createdAt])
   @@map("products")
+}
+
+model ProductVariant {
+  id            String      @id @default(uuid()) @db.Uuid
+  productId     String      @db.Uuid
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name          String      @db.VarChar(80)
+  sku           String?     @db.VarChar(60)
+  price         Decimal     @db.Decimal(12, 2)
+  originalPrice Decimal?    @db.Decimal(12, 2)
+  stock         Int         @default(0)
+  sortOrder     Int         @default(0)
+  isActive      Boolean     @default(true)
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([productId, name])
+  @@index([productId, sortOrder])
+  @@map("product_variants")
 }
 
 model ProductImage {
@@ -138,18 +174,22 @@ model Cart {
 }
 
 model CartItem {
-  id        String   @id @default(uuid()) @db.Uuid
-  cartId    String   @db.Uuid
-  productId String   @db.Uuid
+  id        String          @id @default(uuid()) @db.Uuid
+  cartId    String          @db.Uuid
+  productId String          @db.Uuid
+  // The chosen variant, for products that have variants (null otherwise).
+  variantId String?         @db.Uuid
   quantity  Int
-  price     Decimal  @db.Decimal(12, 2)
-  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  price     Decimal         @db.Decimal(12, 2)
+  cart      Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
-  @@unique([cartId, productId])
+  @@unique([cartId, productId, variantId])
   @@index([productId])
+  @@index([variantId])
   @@map("cart_items")
 }
 
@@ -164,6 +204,8 @@ model Coupon {
   startDate             DateTime
   expiryDate            DateTime
   usageLimit            Int
+  // Max orders per customer (matched by account or email); null = no per-customer limit.
+  perCustomerLimit      Int?
   usedCount             Int          @default(0)
   isActive              Boolean      @default(true)
   orders                Order[]
@@ -252,6 +294,10 @@ model Order {
   emailStatus    String?       @db.VarChar(20)
   emailError     String?
   emailSentAt    DateTime?
+  // Shipment details entered by the admin; shown on order tracking and in the "shipped" email.
+  courierName    String?       @db.VarChar(80)
+  trackingNumber String?       @db.VarChar(80)
+  trackingUrl    String?       @db.VarChar(500)
   items          OrderItem[]
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
@@ -264,19 +310,24 @@ model Order {
 }
 
 model OrderItem {
-  id          String   @id @default(uuid()) @db.Uuid
-  orderId     String   @db.Uuid
-  productId   String?  @db.Uuid
-  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-  productName String   @db.VarChar(180)
-  price       Decimal  @db.Decimal(12, 2)
+  id          String          @id @default(uuid()) @db.Uuid
+  orderId     String          @db.Uuid
+  productId   String?         @db.Uuid
+  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName String          @db.VarChar(180)
+  // Variant bought, if any. variantName is a snapshot so the order still reads right if the variant is renamed or deleted.
+  variantId   String?         @db.Uuid
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  variantName String?         @db.VarChar(80)
+  price       Decimal         @db.Decimal(12, 2)
   quantity    Int
   image       String?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime        @default(now())
 
   @@index([orderId])
   @@index([productId])
+  @@index([variantId])
   @@map("order_items")
 }
 
@@ -322,4 +373,67 @@ model Banner {
 
   @@index([isActive, sortOrder])
   @@map("banners")
+}
+
+// One-time password reset links. Only a SHA-256 hash of the token is stored.
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@map("password_reset_tokens")
+}
+
+model WishlistItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  productId String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@map("wishlist_items")
+}
+
+// One review per customer per product. Published immediately; admins can hide or delete it.
+model Review {
+  id                 String   @id @default(uuid()) @db.Uuid
+  productId          String   @db.Uuid
+  userId             String   @db.Uuid
+  product            Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorName         String   @db.VarChar(120)
+  rating             Int
+  title              String?  @db.VarChar(120)
+  body               String   @db.VarChar(2000)
+  isVerifiedPurchase Boolean  @default(false)
+  isPublished        Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([productId, userId])
+  @@index([productId, isPublished, createdAt])
+  @@index([isPublished, createdAt])
+  @@map("reviews")
+}
+
+// Newsletter sign-ups from the storefront footer. Unsubscribing keeps the row (so the address isn't re-added by mistake).
+model NewsletterSubscriber {
+  id               String    @id @default(uuid()) @db.Uuid
+  email            String    @unique @db.VarChar(320)
+  isSubscribed     Boolean   @default(true)
+  unsubscribeToken String    @unique @db.VarChar(64)
+  source           String?   @db.VarChar(40)
+  createdAt        DateTime  @default(now())
+  unsubscribedAt   DateTime?
+
+  @@index([isSubscribed, createdAt])
+  @@map("newsletter_subscribers")
 }

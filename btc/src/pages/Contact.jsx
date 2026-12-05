@@ -4,8 +4,10 @@ import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { Toast } from '../components/ui/Toast';
 import { contactService } from '../services/contactService';
+import { useSeo } from '../utils/seo';
 
 export default function Contact() {
+  useSeo({ title: 'Contact Us', description: 'Questions about an order or a product? Email, call or WhatsApp the Be The Change team.' });
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -20,14 +22,22 @@ export default function Contact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.message) {
+    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
       setToast('Please complete all required fields.');
+      return;
+    }
+    if (form.message.trim().length < 10) {
+      setToast('Please write a message of at least 10 characters.');
+      return;
+    }
+    if (form.phone.trim() && form.phone.replace(/\D/g, '').length < 10) {
+      setToast('Please enter a 10-digit phone number, or leave it empty.');
       return;
     }
 
     setLoading(true);
     try {
-      await contactService.submitContact({ ...form, subject: form.topic });
+      await contactService.submitContact({ ...form, phone: form.phone.trim() || null, subject: form.topic });
       setLoading(false);
       setSubmitted(true);
       setToast('Thank you! Your message has been sent successfully.');

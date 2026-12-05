@@ -5,6 +5,7 @@ import { AdminLayout } from '../components/AdminLayout';
 import { adminOrderService } from '../../services/admin/orderService';
 import { StatusSelect, ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from '../components/OrderStatusSelect';
 import { EmailNotice } from '../components/EmailNotice';
+import { ShipmentForm } from '../components/ShipmentForm';
 
 export default function AdminOrderDetails() {
   const { id } = useParams();
@@ -200,6 +201,8 @@ export default function AdminOrderDetails() {
             </div>
           </div>
 
+          <ShipmentForm key={order.id} order={order} onSaved={(patch) => setOrder(prev => ({ ...prev, ...patch }))} />
+
           {/* Customer & Shipping Summary */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="bg-gray-50/70 p-4 rounded-xl border border-gray-100 space-y-2 text-xs">
@@ -239,7 +242,7 @@ export default function AdminOrderDetails() {
               <tbody className="divide-y divide-gray-100">
                 {order.items?.map((item, idx) => (
                   <tr key={idx}>
-                    <td className="py-3.5 px-3 font-semibold text-gray-900">{item.productName || item.name}</td>
+                    <td className="py-3.5 px-3 font-semibold text-gray-900">{item.productName || item.name}{item.variantName && <span className="block text-xs font-normal text-gray-500">{item.variantName}</span>}</td>
                     <td className="py-3.5 px-3 text-right">₹{item.price?.toLocaleString()}</td>
                     <td className="py-3.5 px-3 text-right font-bold">{item.quantity}</td>
                     <td className="py-3.5 px-3 text-right font-bold text-gray-900">

@@ -18,6 +18,22 @@ export const adminCreateSchema = z.object({
   }),
 });
 
+const variantSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1, "Each option needs a name").max(80),
+  sku: z.string().trim().max(60).optional().nullable(),
+  price: z.number().positive("Option price must be positive"),
+  originalPrice: z.number().positive().optional().nullable(),
+  stock: z.number().int().min(0, "Stock cannot be negative"),
+  isActive: z.boolean().default(true),
+});
+
+// Up to 50 options with distinct names (case-insensitive). An empty list removes all variants.
+const variantsSchema = z.array(variantSchema).max(50).optional().refine(
+  (list) => !list || new Set(list.map((v) => v.name.trim().toLowerCase())).size === list.length,
+  "Option names must be different from each other",
+);
+
 export const productCreateSchema = z.object({
   body: z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
@@ -37,6 +53,8 @@ export const productCreateSchema = z.object({
     isFeatured: z.boolean().default(false),
     isActive: z.boolean().default(true),
     images: z.array(imageUrlSchema).max(8).optional(),
+    optionName: z.string().trim().max(40).optional().nullable(),
+    variants: variantsSchema,
   }),
 });
 
@@ -59,6 +77,8 @@ export const productUpdateSchema = z.object({
     isFeatured: z.boolean().optional(),
     isActive: z.boolean().optional(),
     images: z.array(imageUrlSchema).max(8).optional(),
+    optionName: z.string().trim().max(40).optional().nullable(),
+    variants: variantsSchema,
   }),
   params: z.object({
     id: z.string().uuid("Invalid product ID"),
@@ -142,6 +162,7 @@ export const couponCreateSchema = z.object({
     startDate: z.string().datetime("Invalid start date"),
     expiryDate: z.string().datetime("Invalid expiry date"),
     usageLimit: z.number().int().positive("Usage limit must be positive"),
+    perCustomerLimit: z.number().int().positive().optional().nullable(),
     isActive: z.boolean().default(true),
   }),
 }).refine((data) => new Date(data.body.expiryDate) > new Date(data.body.startDate), {
@@ -168,6 +189,7 @@ export const couponUpdateSchema = z.object({
     startDate: z.string().datetime().optional(),
     expiryDate: z.string().datetime().optional(),
     usageLimit: z.number().int().positive().optional(),
+    perCustomerLimit: z.number().int().positive().optional().nullable(),
     isActive: z.boolean().optional(),
   }),
   params: z.object({
@@ -193,6 +215,27 @@ export const orderStatusUpdateSchema = z.object({
   }),
 });
 
+const shipmentText = (max: number) => z.string().trim().max(max).optional().nullable().transform((v) => v || null);
+export const orderShipmentSchema = z.object({
+  body: z.object({
+    courierName: shipmentText(80),
+    trackingNumber: shipmentText(80),
+    trackingUrl: z.union([z.string().trim().max(500).regex(/^https?:\/\//i, "Tracking link must start with http(s)://"), z.literal("")]).optional().nullable().transform((v) => v || null),
+  }),
+  params: z.object({ id: z.string().uuid("Invalid order ID") }),
+});
+
+export const couponFilterSchema = z.object({
+  query: z.object({
+    page: z.coerce.number().int().positive().default(1),
+    limit: z.coerce.number().int().positive().max(100).default(20),
+    search: z.string().optional(),
+    status: z.enum(["Active", "Inactive"]).optional(),
+    sort: z.string().optional(),
+    order: z.enum(["asc", "desc"]).default("desc"),
+  }),
+});
+
 export const paginationSchema = z.object({
   query: z.object({
     page: z.coerce.number().int().positive().default(1),
@@ -210,7 +253,7 @@ export const productFilterSchema = z.object({
     search: z.string().optional(),
     category: z.string().optional(),
     collection: z.string().optional(),
-    isActive: z.coerce.boolean().optional(),
+    isActive: z.enum(["true", "false"]).optional(),
     stockStatus: z.enum(["IN", "LOW", "OUT"]).optional(),
     sort: z.string().optional(),
     order: z.enum(["asc", "desc"]).default("desc"),
@@ -240,16 +283,26 @@ export const customerFilterSchema = z.object({
   }),
 });
 
+const socialUrl = z.union([z.string().trim().url().regex(/^https:\/\//, "Use an https:// link"), z.literal("")]).optional().nullable();
+
 export const settingsUpdateSchema = z.object({
   body: z.object({
     storeName: z.string().optional().nullable(),
     storeEmail: z.string().email().optional().nullable(),
     storePhone: z.string().optional().nullable(),
+    whatsappNumber: z.union([
+      z.string().trim().refine((v) => /^\+?[\d\s-]+$/.test(v) && [10, 11, 12, 13, 14, 15].includes(v.replace(/\D/g, "").replace(/^0+/, "").length), "Enter a WhatsApp number with country code, e.g. +91 98765 43210"),
+      z.literal(""),
+    ]).optional().nullable(),
     storeAddress: z.string().optional().nullable(),
     shippingFee: z.number().min(0).optional().nullable(),
     freeShippingThreshold: z.number().min(0).optional().nullable(),
     lowStockAlertThreshold: z.number().int().positive().optional().nullable(),
     currency: z.string().optional().nullable(),
+    announcementText: z.string().trim().max(200).optional().nullable(),
+    instagramUrl: socialUrl,
+    facebookUrl: socialUrl,
+    pinterestUrl: socialUrl,
   }),
 });
 

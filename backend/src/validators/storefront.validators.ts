@@ -13,12 +13,14 @@ const addressFields = {
   isDefault: z.boolean().optional(),
 };
 
-export const cartAddSchema = z.object({ body: z.object({ productId: uuidParam, quantity: z.number().int().min(1).max(99).default(1) }) });
+export const cartAddSchema = z.object({
+  body: z.object({ productId: uuidParam, variantId: uuidParam.optional().nullable(), quantity: z.number().int().min(1).max(99).default(1) }),
+});
 export const cartUpdateSchema = z.object({
   body: z.object({ quantity: z.number().int().min(0).max(99) }),
-  params: z.object({ productId: uuidParam }),
+  params: z.object({ itemId: uuidParam }),
 });
-export const cartItemParamSchema = z.object({ params: z.object({ productId: uuidParam }) });
+export const cartItemParamSchema = z.object({ params: z.object({ itemId: uuidParam }) });
 
 export const addressCreateSchema = z.object({ body: z.object(addressFields) });
 export const addressUpdateSchema = z.object({
@@ -35,7 +37,8 @@ export const contactSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(320),
-    phone: phone.optional().nullable(),
+    phone: z.string().trim().max(30).optional().nullable().transform((v) => v || null)
+      .refine((v) => v === null || v.replace(/\D/g, "").length >= 10, "Phone number must be at least 10 digits"),
     subject: z.string().trim().max(200).optional().nullable(),
     message: z.string().trim().min(10).max(5000),
   }),
@@ -55,6 +58,13 @@ export const createOrderSchema = z.object({
     couponCode: z.string().trim().max(50).optional().nullable(),
     paymentMethod: z.enum(["COD"]).default("COD"),
     saveAddress: z.boolean().default(false),
+  }),
+});
+
+export const trackOrderSchema = z.object({
+  body: z.object({
+    orderNumber: z.string().trim().min(4).max(40),
+    email: z.string().trim().email().max(320),
   }),
 });
 

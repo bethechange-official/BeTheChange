@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { CartDrawer } from '../cart/CartDrawer';
 import { productService } from '../../services/productService';
 import { settingsService } from '../../services/settingsService';
+import { useWishlist } from '../../context/WishlistContext';
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -18,6 +19,7 @@ export function Header() {
   const [announcement, setAnnouncement] = useState('');
   
   const { itemCount } = useCart();
+  const { count: wishlistCount } = useWishlist();
   const { user, logout } = useAuth();
   
   const userMenuRef = useRef(null);
@@ -250,9 +252,14 @@ export function Header() {
                 )}
               </div>
 
-              <button className={`hidden sm:block ${iconBtn}`} aria-label="Wishlist">
+              <Link to="/wishlist" className={`relative hidden sm:block ${iconBtn}`} aria-label={`Wishlist${wishlistCount ? ` (${wishlistCount})` : ''}`}>
                 <Heart size={19} strokeWidth={1.4} />
-              </button>
+                {wishlistCount > 0 && (
+                  <span className="absolute top-0 -right-0.5 min-w-4 h-4 px-1 bg-[#1F1A16] text-white text-[9px] rounded-full flex items-center justify-center font-medium">
+                    {wishlistCount}
+                  </span>
+                )}
+              </Link>
 
               <button onClick={() => setCartOpen(true)} className={`relative ${iconBtn}`} aria-label="Cart">
                 <ShoppingBag size={19} strokeWidth={1.4} />

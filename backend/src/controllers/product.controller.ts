@@ -4,6 +4,21 @@ import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { successResponse, errorResponse } from "../utils/apiResponse";
 import { AppError } from "../middleware/error.middleware";
 import { removeManagedImagesIfUnused } from "../middleware/upload";
+import { lowStockThreshold } from "../utils/storeSettings";
+import { formatVariant, saveVariants, syncProductFromVariants, VariantInput } from "../utils/variants";
+
+const adminProductInclude = {
+  images: { orderBy: { sortOrder: "asc" as const } },
+  variants: { orderBy: [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }] },
+};
+
+const formatAdminProduct = (product: any) => ({
+  ...product,
+  price: Number(product.price),
+  originalPrice: product.originalPrice ? Number(product.originalPrice) : null,
+  images: product.images.map((img: { url: string }) => img.url),
+  variants: (product.variants || []).map(formatVariant),
+});
 
 const getQueryString = (val: unknown): string | undefined => {
   if (!val) return undefined;
@@ -52,13 +67,13 @@ export const getProducts = async (req: AuthenticatedRequest, res: Response): Pro
     if (stockStatus) {
       switch (stockStatus) {
         case "LOW":
-          where.stock = { lte: 5, gt: 0 };
+          where.stock = { lte: await lowStockThreshold(), gt: 0 };
           break;
         case "OUT":
           where.stock = 0;
           break;
         case "IN":
-          where.stock = { gt: 5 };
+          where.stock = { gt: await lowStockThreshold() };
           break;
       }
     }
@@ -75,6 +90,7 @@ export const getProducts = async (req: AuthenticatedRequest, res: Response): Pro
         orderBy,
         include: {
           images: { orderBy: { sortOrder: "asc" } },
+          _count: { select: { variants: true } },
         },
       }),
       prisma.product.count({ where }),
@@ -85,6 +101,7 @@ export const getProducts = async (req: AuthenticatedRequest, res: Response): Pro
       price: Number(p.price),
       originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
       images: p.images.map((img) => img.url),
+      variantCount: p._count.variants,
     }));
 
     successResponse(res, "Products retrieved", formattedProducts, 200, {
@@ -103,23 +120,13 @@ export const getProductById = async (req: AuthenticatedRequest, res: Response): 
   try {
     const id = String(req.params.id);
 
-    const product = await prisma.product.findUnique({
-      where: { id },
-      include: {
-        images: { orderBy: { sortOrder: "asc" } },
-      },
-    });
+    const product = await prisma.product.findUnique({ where: { id }, include: adminProductInclude });
 
     if (!product) {
       throw new AppError("Product not found", 404);
     }
 
-    successResponse(res, "Product retrieved", {
-      ...product,
-      price: Number(product.price),
-      originalPrice: product.originalPrice ? Number(product.originalPrice) : null,
-      images: product.images.map((img) => img.url),
-    });
+    successResponse(res, "Product retrieved", formatAdminProduct(product));
   } catch (error) {
     if (error instanceof AppError) {
       errorResponse(res, error.message, error.statusCode);
@@ -150,6 +157,8 @@ export const createProduct = async (req: AuthenticatedRequest, res: Response): P
     const isFeatured = body.isFeatured === true || body.isFeatured === "true";
     const isActive = body.isActive === true || body.isActive === "true";
     const images = body.images as string[] | undefined ?? [];
+    const optionName = body.optionName ? String(body.optionName).trim() : null;
+    const variants = body.variants as VariantInput[] | undefined;
 
     if (!name || !slug || !category || price === undefined || stock === undefined) {
       throw new AppError("Missing required fields", 400);
@@ -186,8 +195,11 @@ export const createProduct = async (req: AuthenticatedRequest, res: Response): P
           usageInstructions,
           isFeatured,
           isActive,
+          optionName: variants?.length ? optionName || "Option" : null,
         },
       });
+
+      if (variants?.length) await saveVariants(tx, newProduct.id, variants);
 
       if (images.length > 0) {
         await tx.productImage.createMany({
@@ -199,18 +211,10 @@ export const createProduct = async (req: AuthenticatedRequest, res: Response): P
         });
       }
 
-      return tx.product.findUnique({
-        where: { id: newProduct.id },
-        include: { images: { orderBy: { sortOrder: "asc" } } },
-      });
+      return tx.product.findUnique({ where: { id: newProduct.id }, include: adminProductInclude });
     });
 
-    successResponse(res, "Product created successfully", {
-      ...product!,
-      price: Number(product!.price),
-      originalPrice: product!.originalPrice ? Number(product!.originalPrice) : null,
-      images: product!.images.map((img) => img.url),
-    }, 201);
+    successResponse(res, "Product created successfully", formatAdminProduct(product), 201);
   } catch (error) {
     if (error instanceof AppError) {
       errorResponse(res, error.message, error.statusCode);
@@ -242,6 +246,8 @@ export const updateProduct = async (req: AuthenticatedRequest, res: Response): P
     const isFeatured = body.isFeatured as boolean | undefined;
     const isActive = body.isActive as boolean | undefined;
     const images = body.images as string[] | undefined;
+    const variants = body.variants as VariantInput[] | undefined;
+    const optionName = body.optionName === undefined ? undefined : body.optionName ? String(body.optionName).trim() : null;
 
     const existingProduct = await prisma.product.findUnique({ where: { id }, include: { images: true } });
     if (!existingProduct) {
@@ -282,8 +288,14 @@ export const updateProduct = async (req: AuthenticatedRequest, res: Response): P
           usageInstructions,
           isFeatured,
           isActive,
+          // Without variants there is no option name; with variants it defaults to "Option".
+          optionName: variants === undefined ? optionName : variants.length ? optionName || existingProduct.optionName || "Option" : null,
         },
       });
+
+      // Sent variants replace the current ones (an empty list removes them); the product's price and stock then follow.
+      if (variants !== undefined) await saveVariants(tx, id, variants);
+      else await syncProductFromVariants(tx, id);
 
       if (images !== undefined) {
         await tx.productImage.deleteMany({ where: { productId: id } });
@@ -298,22 +310,14 @@ export const updateProduct = async (req: AuthenticatedRequest, res: Response): P
         }
       }
 
-      return tx.product.findUnique({
-        where: { id },
-        include: { images: { orderBy: { sortOrder: "asc" } } },
-      });
+      return tx.product.findUnique({ where: { id }, include: adminProductInclude });
     });
 
     if (images !== undefined) {
       await removeManagedImagesIfUnused(existingProduct.images.map((image) => image.url).filter((url) => !images.includes(url)));
     }
 
-    successResponse(res, "Product updated successfully", {
-      ...product!,
-      price: Number(product!.price),
-      originalPrice: product!.originalPrice ? Number(product!.originalPrice) : null,
-      images: product!.images.map((img) => img.url),
-    });
+    successResponse(res, "Product updated successfully", formatAdminProduct(product));
   } catch (error) {
     if (error instanceof AppError) {
       errorResponse(res, error.message, error.statusCode);

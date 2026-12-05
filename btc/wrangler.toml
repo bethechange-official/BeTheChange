@@ -7,3 +7,8 @@ directory = "./dist"
 binding = "ASSETS"
 html_handling = "auto-trailing-slash"
 not_found_handling = "single-page-application"
+# These paths run worker.js first (sitemap proxy, product link previews); everything else is served from assets.
+run_worker_first = ["/sitemap.xml", "/product/*"]
+
+[vars]
+API_ORIGIN = "https://api.bethechangeorga.com"
