@@ -132,3 +132,12 @@ input, textarea, select {
 }
 
 
+
+/* The whole site renders at 85% on laptop/desktop screens (the same as setting the browser to 85% zoom),
+   so pages fit on screen. Phones and tablets keep full size for readability. */
+@media (min-width: 1024px) {
+  html { zoom: 0.85; }
+  /* zoom also shrinks viewport units, so full-height sections are scaled back up to still fill the screen. */
+  .min-h-screen { min-height: calc(100vh / 0.85); }
+  .h-screen { height: calc(100vh / 0.85); }
+}
