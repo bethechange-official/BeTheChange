@@ -284,6 +284,7 @@ export const customerFilterSchema = z.object({
 });
 
 const socialUrl = z.union([z.string().trim().url().regex(/^https:\/\//, "Use an https:// link"), z.literal("")]).optional().nullable();
+const stripBidi = (v: string) => v.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "").trim();
 
 export const settingsUpdateSchema = z.object({
   body: z.object({
@@ -291,7 +292,12 @@ export const settingsUpdateSchema = z.object({
     storeEmail: z.string().email().optional().nullable(),
     storePhone: z.string().optional().nullable(),
     whatsappNumber: z.union([
-      z.string().trim().refine((v) => /^\+?[\d\s-]+$/.test(v) && [10, 11, 12, 13, 14, 15].includes(v.replace(/\D/g, "").replace(/^0+/, "").length), "Enter a WhatsApp number with country code, e.g. +91 98765 43210"),
+      z.string()
+        .transform(stripBidi)
+        .refine(
+          (v) => v === "" || (/^\+?[\d\s()-]+$/.test(v) && [10, 11, 12, 13, 14, 15].includes(v.replace(/\D/g, "").replace(/^0+/, "").length)),
+          "Enter a WhatsApp number with country code, e.g. +91 98765 43210",
+        ),
       z.literal(""),
     ]).optional().nullable(),
     storeAddress: z.string().optional().nullable(),

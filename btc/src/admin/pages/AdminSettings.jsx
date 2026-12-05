@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Save, CheckCircle2, Store, Truck, ShieldAlert, Loader2, X } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
 import { adminSettingsService } from '../../services/admin/settingsService';
+import { invalidateStoreSettingsCache } from '../../utils/useStoreSettings';
+import { whatsappDigits } from '../../utils/whatsapp';
 
 const defaultSettings = {
   storeName: 'Be The Change (BTC)',
@@ -28,6 +30,7 @@ const socialFields = [
 export default function AdminSettings() {
   const [settings, setSettings] = useState(defaultSettings);
   const [toastMsg, setToastMsg] = useState('');
+  const [fetching, setFetching] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -39,7 +42,9 @@ export default function AdminSettings() {
           setSettings({ ...defaultSettings, ...response.data });
         }
       } catch (err) {
-        console.error('Failed to load settings:', err);
+        setError(err.message || 'Failed to load settings');
+      } finally {
+        setFetching(false);
       }
     };
     fetchSettings();
@@ -47,12 +52,16 @@ export default function AdminSettings() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (fetching) return;
     setLoading(true);
     setError('');
+    setToastMsg('');
 
     try {
       const response = await adminSettingsService.update(settings);
       if (response.success) {
+        if (response.data) setSettings({ ...defaultSettings, ...response.data });
+        invalidateStoreSettingsCache();
         setToastMsg('Store settings saved successfully!');
         setTimeout(() => setToastMsg(''), 3000);
       } else {
@@ -64,6 +73,9 @@ export default function AdminSettings() {
       setLoading(false);
     }
   };
+
+  const activeWhatsapp = whatsappDigits(settings.whatsappNumber) || whatsappDigits(settings.storePhone);
+  const busy = fetching || loading;
 
   return (
     <AdminLayout title="Store Settings">
@@ -98,7 +110,7 @@ export default function AdminSettings() {
                   required
                   value={settings.storeName}
                   onChange={(e) => setSettings(prev => ({ ...prev, storeName: e.target.value }))}
-                  disabled={loading}
+                  disabled={busy}
                   className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
                 />
               </div>
@@ -110,7 +122,7 @@ export default function AdminSettings() {
                   required
                   value={settings.storeEmail}
                   onChange={(e) => setSettings(prev => ({ ...prev, storeEmail: e.target.value }))}
-                  disabled={loading}
+                  disabled={busy}
                   className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
                 />
               </div>
@@ -124,7 +136,7 @@ export default function AdminSettings() {
                   required
                   value={settings.storePhone}
                   onChange={(e) => setSettings(prev => ({ ...prev, storePhone: e.target.value }))}
-                  disabled={loading}
+                  disabled={busy}
                   className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
                 />
               </div>
@@ -136,10 +148,15 @@ export default function AdminSettings() {
                   value={settings.whatsappNumber || ''}
                   onChange={(e) => setSettings(prev => ({ ...prev, whatsappNumber: e.target.value }))}
                   placeholder="Same as store phone"
-                  disabled={loading}
+                  disabled={busy}
                   className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
                 />
-                <p className="text-[11px] text-gray-500 mt-1">Customers are sent here to confirm their orders. Include the country code, e.g. +91 98765 43210.</p>
+                <p className="text-[11px] text-gray-500 mt-1">
+                  Customers are sent here to confirm their orders. Leave empty to use Store Phone.
+                  {activeWhatsapp && (
+                    <> Active WhatsApp link: <span className="font-mono text-gray-800">wa.me/{activeWhatsapp}</span></>
+                  )}
+                </p>
               </div>
 
               <div>
@@ -149,7 +166,7 @@ export default function AdminSettings() {
                   required
                   value={settings.currency}
                   onChange={(e) => setSettings(prev => ({ ...prev, currency: e.target.value }))}
-                  disabled={loading}
+                  disabled={busy}
                   className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none font-mono text-xs disabled:opacity-50"
                 />
               </div>
@@ -161,7 +178,7 @@ export default function AdminSettings() {
                 rows={2}
                 value={settings.storeAddress}
                 onChange={(e) => setSettings(prev => ({ ...prev, storeAddress: e.target.value }))}
-                disabled={loading}
+                disabled={busy}
                 className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg p-3 text-xs text-gray-900 focus:outline-none disabled:opacity-50"
               />
             </div>
@@ -172,7 +189,7 @@ export default function AdminSettings() {
                 type="text"
                 value={settings.announcementText}
                 onChange={(e) => setSettings(prev => ({ ...prev, announcementText: e.target.value }))}
-                disabled={loading}
+                disabled={busy}
                 placeholder="E.g., Free shipping on orders above {threshold}"
                 className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
               />
@@ -190,7 +207,7 @@ export default function AdminSettings() {
                     aria-label={label}
                     value={settings[key] || ''}
                     onChange={(e) => setSettings(prev => ({ ...prev, [key]: e.target.value }))}
-                    disabled={loading}
+                    disabled={busy}
                     placeholder={placeholder}
                     className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
                   />
@@ -215,7 +232,7 @@ export default function AdminSettings() {
                   min="0"
                   value={settings.shippingFee}
                   onChange={(e) => setSettings(prev => ({ ...prev, shippingFee: Number(e.target.value) }))}
-                  disabled={loading}
+                  disabled={busy}
                   className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
                 />
               </div>
@@ -228,7 +245,7 @@ export default function AdminSettings() {
                   min="0"
                   value={settings.freeShippingThreshold}
                   onChange={(e) => setSettings(prev => ({ ...prev, freeShippingThreshold: Number(e.target.value) }))}
-                  disabled={loading}
+                  disabled={busy}
                   className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
                 />
               </div>
@@ -250,7 +267,7 @@ export default function AdminSettings() {
                 min="1"
                 value={settings.lowStockAlertThreshold}
                 onChange={(e) => setSettings(prev => ({ ...prev, lowStockAlertThreshold: Number(e.target.value) }))}
-                disabled={loading}
+                disabled={busy}
                 className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
               />
               <p className="text-[10px] text-gray-400 mt-1">Products with stock at or below this count will trigger dashboard warnings.</p>
@@ -258,14 +275,20 @@ export default function AdminSettings() {
           </div>
 
           {/* Save Action */}
-          <div className="flex items-center justify-end">
+          <div className="flex flex-wrap items-center justify-end gap-4">
+            {error && (
+              <p className="text-xs font-semibold text-rose-700 mr-auto">{error}</p>
+            )}
+            {toastMsg && (
+              <p className="text-xs font-semibold text-emerald-700 mr-auto">{toastMsg}</p>
+            )}
             <button
               type="submit"
-              disabled={loading}
+              disabled={busy}
               className="inline-flex items-center gap-2 bg-gray-900 hover:bg-black text-white px-6 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all shadow-md active:scale-[0.99] disabled:opacity-50"
             >
-              {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-              <span>Save Settings</span>
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+              <span>{fetching ? 'Loading...' : 'Save Settings'}</span>
             </button>
           </div>
         </form>

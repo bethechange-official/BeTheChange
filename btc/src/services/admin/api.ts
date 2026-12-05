@@ -906,11 +906,16 @@ export const adminApi = {
     storeName: string;
     storeEmail: string;
     storePhone: string;
+    whatsappNumber?: string;
     storeAddress: string;
     shippingFee: number;
     freeShippingThreshold: number;
     lowStockAlertThreshold: number;
     currency: string;
+    announcementText?: string;
+    instagramUrl?: string;
+    facebookUrl?: string;
+    pinterestUrl?: string;
   }>> {
     const response = await fetch(`${API_BASE_URL}/admin/settings`, {
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },

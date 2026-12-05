@@ -5,9 +5,20 @@ import { Button } from '../components/ui/Button';
 import { Toast } from '../components/ui/Toast';
 import { contactService } from '../services/contactService';
 import { useSeo } from '../utils/seo';
+import { useStoreSettings } from '../utils/useStoreSettings';
+import { whatsappDigits } from '../utils/whatsapp';
+
+const formatWhatsappDisplay = (digits) => {
+  if (!digits) return '';
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`;
+  }
+  return `+${digits}`;
+};
 
 export default function Contact() {
   useSeo({ title: 'Contact Us', description: 'Questions about an order or a product? Email, call or WhatsApp the Be The Change team.' });
+  const { store, whatsapp } = useStoreSettings();
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -48,24 +59,31 @@ export default function Contact() {
     }
   };
 
+  const storePhoneDigits = whatsappDigits(store.phone);
+  const whatsappDisplay = formatWhatsappDisplay(whatsapp);
+
   const contactDetails = [
     {
       icon: Mail,
       title: 'Customer Care Email',
-      value: 'contact@bethechange.com',
+      value: store.email,
+      href: store.email ? `mailto:${store.email}` : null,
       sub: 'We reply within 24 business hours'
     },
     {
       icon: Phone,
       title: 'Phone & WhatsApp',
-      phones: ['6300836017', '6309568418', '6305514327'],
+      value: store.phone,
+      href: storePhoneDigits ? `tel:+${storePhoneDigits}` : null,
+      whatsappUrl: whatsapp ? `https://wa.me/${whatsapp}` : null,
+      whatsappLabel: whatsapp && whatsapp !== storePhoneDigits ? `WhatsApp: ${whatsappDisplay}` : 'Chat on WhatsApp',
       sub: 'Monday to Saturday, 9am – 6pm IST'
     },
     {
       icon: MapPin,
       title: 'Studio Address',
-      value: '12 Botanical Avenue, Jubilee Hills',
-      sub: 'Hyderabad, Telangana 500033'
+      value: store.address,
+      sub: 'Crafted in small batches'
     },
     {
       icon: Clock,
@@ -108,16 +126,22 @@ export default function Contact() {
                       </div>
                       <div>
                         <p className="text-[10px] tracking-[0.2em] uppercase text-[#8C8178] font-medium">{detail.title}</p>
-                        {detail.phones ? (
-                          <div className="mt-0.5 space-y-0.5">
-                            {detail.phones.map((num) => (
-                              <a key={num} href={`tel:+91${num}`} className="block font-serif text-base text-[#1F1A16] hover:underline">
-                                +91 {num.slice(0, 5)} {num.slice(5)}
-                              </a>
-                            ))}
-                          </div>
+                        {detail.href ? (
+                          <a href={detail.href} className="block font-serif text-base text-[#1F1A16] hover:underline mt-0.5">
+                            {detail.value}
+                          </a>
                         ) : (
                           <p className="font-serif text-base text-[#1F1A16] mt-0.5">{detail.value}</p>
+                        )}
+                        {detail.whatsappUrl && (
+                          <a
+                            href={detail.whatsappUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-block text-xs text-[#1F8F4E] hover:underline font-medium mt-1"
+                          >
+                            {detail.whatsappLabel}
+                          </a>
                         )}
                         <p className="text-xs text-[#777777] font-light mt-0.5">{detail.sub}</p>
                       </div>

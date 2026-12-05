@@ -14,6 +14,10 @@ const load = () => {
   return cached;
 };
 
+export const invalidateStoreSettingsCache = () => {
+  cached = null;
+};
+
 export const STORE_FALLBACK = {
   name: 'Be The Change',
   email: 'contact@bethechange.com',
