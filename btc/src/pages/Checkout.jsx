@@ -280,8 +280,11 @@ export default function Checkout() {
               <CouponField />
               <PriceBreakdown />
               <Button type="submit" loading={loading} className="w-full mt-6">
-                Place Order
+                Place Order on WhatsApp
               </Button>
+              <p className="text-[11px] text-[#5E554D] text-center mt-3 leading-relaxed">
+                We'll save your order and open WhatsApp with your order details ready — just press send to confirm it with us.
+              </p>
               <p className="text-[10px] text-[#8C8178] text-center mt-3 leading-relaxed">
                 By placing your order, you agree to our <Link to="/policies/terms" target="_blank" className="underline">Terms</Link>, <Link to="/policies/privacy" target="_blank" className="underline">Privacy Policy</Link> and <Link to="/policies/returns" target="_blank" className="underline">Returns Policy</Link>.
               </p>

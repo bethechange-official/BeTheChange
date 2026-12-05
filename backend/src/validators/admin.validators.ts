@@ -270,6 +270,10 @@ export const settingsUpdateSchema = z.object({
     storeName: z.string().optional().nullable(),
     storeEmail: z.string().email().optional().nullable(),
     storePhone: z.string().optional().nullable(),
+    whatsappNumber: z.union([
+      z.string().trim().refine((v) => /^\+?[\d\s-]+$/.test(v) && [10, 11, 12, 13, 14, 15].includes(v.replace(/\D/g, "").replace(/^0+/, "").length), "Enter a WhatsApp number with country code, e.g. +91 98765 43210"),
+      z.literal(""),
+    ]).optional().nullable(),
     storeAddress: z.string().optional().nullable(),
     shippingFee: z.number().min(0).optional().nullable(),
     freeShippingThreshold: z.number().min(0).optional().nullable(),

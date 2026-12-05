@@ -208,6 +208,7 @@ type SettingsData = {
   storeName: string;
   storeEmail: string;
   storePhone: string;
+  whatsappNumber?: string;
   storeAddress: string;
   shippingFee: number;
   freeShippingThreshold: number;
@@ -921,6 +922,7 @@ export const adminApi = {
     storeName?: string;
     storeEmail?: string;
     storePhone?: string;
+    whatsappNumber?: string;
     storeAddress?: string;
     shippingFee?: number;
     freeShippingThreshold?: number;

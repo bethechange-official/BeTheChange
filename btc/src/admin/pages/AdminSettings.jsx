@@ -7,6 +7,7 @@ const defaultSettings = {
   storeName: 'Be The Change (BTC)',
   storeEmail: 'contact@bethechange.com',
   storePhone: '+91 63008 36017',
+  whatsappNumber: '',
   storeAddress: '12 Botanical Avenue, Jubilee Hills, Hyderabad, Telangana 500033',
   shippingFee: 50,
   freeShippingThreshold: 999,
@@ -126,6 +127,19 @@ export default function AdminSettings() {
                   disabled={loading}
                   className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">WhatsApp Number for Orders</label>
+                <input
+                  type="tel"
+                  value={settings.whatsappNumber || ''}
+                  onChange={(e) => setSettings(prev => ({ ...prev, whatsappNumber: e.target.value }))}
+                  placeholder="Same as store phone"
+                  disabled={loading}
+                  className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
+                />
+                <p className="text-[11px] text-gray-500 mt-1">Customers are sent here to confirm their orders. Include the country code, e.g. +91 98765 43210.</p>
               </div>
 
               <div>
