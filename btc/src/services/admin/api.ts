@@ -687,6 +687,31 @@ export const adminApi = {
     return handleResponse(response);
   },
 
+  async getSubscribers(params: { page?: number; limit?: number; search?: string; status?: 'Subscribed' | 'Unsubscribed' } = {}): Promise<ApiResponse<{ subscribers: Array<Record<string, any>>; subscribedCount: number }>> {
+    const searchParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== '') searchParams.append(key, String(value));
+    });
+    const response = await fetch(`${API_BASE_URL}/admin/subscribers?${searchParams}`, {
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    });
+    return handleResponse(response);
+  },
+
+  /** Downloads subscribers as CSV (needs the auth header, so it can't be a plain link). */
+  async downloadSubscribersCsv(params: { search?: string; status?: string } = {}): Promise<void> {
+    const searchParams = new URLSearchParams({ format: 'csv' });
+    Object.entries(params).forEach(([key, value]) => { if (value) searchParams.append(key, String(value)); });
+    const response = await fetch(`${API_BASE_URL}/admin/subscribers?${searchParams}`, { headers: { ...getAuthHeader() } });
+    if (!response.ok) throw new Error('Could not export subscribers');
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `subscribers-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+
   async getReviews(params: { page?: number; limit?: number; search?: string; status?: 'Published' | 'Hidden' } = {}): Promise<ApiResponse<Array<Record<string, any>>>> {
     const searchParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {

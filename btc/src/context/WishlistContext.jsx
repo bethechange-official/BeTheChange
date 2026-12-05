@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { wishlistService } from '../services/wishlistService';
+import { trackEvent } from '../utils/analytics';
 
 const WishlistContext = createContext(null);
 const STORAGE_KEY = 'btc_wishlist';
@@ -52,6 +53,7 @@ export function WishlistProvider({ children }) {
     const next = saved ? previous.filter((id) => id !== productId) : [productId, ...previous];
     idsRef.current = next;
     setIds(next);
+    if (!saved) trackEvent('add_to_wishlist', { items: [{ item_id: productId }] });
     if (!user) {
       writeLocal(next);
       return !saved;

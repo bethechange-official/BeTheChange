@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { LEGACY_CATEGORY_REDIRECTS } from './utils/categories';
 import { lazy, Suspense } from 'react';
@@ -6,6 +7,7 @@ import { AuthProvider } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
+import { initAnalytics, trackPageView } from './utils/analytics';
 
 const Home = lazy(() => import('./pages/Home'));
 const Shop = lazy(() => import('./pages/Shop'));
@@ -19,6 +21,8 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const TrackOrder = lazy(() => import('./pages/TrackOrder'));
 const Wishlist = lazy(() => import('./pages/Wishlist'));
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
+const AdminSubscribers = lazy(() => import('./admin/pages/AdminSubscribers'));
 const PolicyPage = lazy(() => import('./pages/Policy').then((m) => ({ default: m.PolicyPage })));
 const FaqPage = lazy(() => import('./pages/Policy').then((m) => ({ default: m.FaqPage })));
 const Register = lazy(() => import('./pages/Register'));
@@ -47,6 +51,15 @@ function AppContent() {
   const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
   const hideLayout = isAdminRoute || isAuthRoute;
 
+  // Analytics (only when configured) on storefront pages; never on admin pages.
+  useEffect(() => {
+    if (isAdminRoute) return;
+    initAnalytics();
+    // Let the page set its title first.
+    const t = setTimeout(() => trackPageView(location.pathname + location.search), 0);
+    return () => clearTimeout(t);
+  }, [location.pathname, location.search, isAdminRoute]);
+
   return (
     <>
       {!hideLayout && <Header />}
@@ -69,6 +82,7 @@ function AppContent() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/track-order" element={<TrackOrder />} />
         <Route path="/wishlist" element={<Wishlist />} />
+        <Route path="/unsubscribe" element={<Unsubscribe />} />
         <Route path="/policies/:slug" element={<PolicyPage />} />
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/register" element={<Register />} />
@@ -91,6 +105,7 @@ function AppContent() {
           <Route path="/admin/orders/:id" element={<AdminOrderDetails />} />
           <Route path="/admin/sliders" element={<AdminSliders />} />
           <Route path="/admin/reviews" element={<AdminReviews />} />
+          <Route path="/admin/subscribers" element={<AdminSubscribers />} />
           <Route path="/admin/settings" element={<AdminSettings />} />
         </Route>
 
