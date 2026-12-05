@@ -30,7 +30,7 @@ export default function ProductDetails() {
   const [variantId, setVariantId] = useState(null);
   const [toast, setToast] = useState(null);
   const [adding, setAdding] = useState(false);
-  const { addToCart } = useCart();
+  const { addToCart, freeShippingThreshold } = useCart();
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -413,7 +413,7 @@ export default function ProductDetails() {
                 <div className="text-xs text-[#5E554D] font-light space-y-2 py-1 leading-relaxed">
                   <p>• <strong>Payment</strong>: Cash on Delivery (COD) only. Pay cash when your parcel arrives.</p>
                   <p>• <strong>Dispatch</strong>: Hand-packed and dispatched within 24 to 48 hours.</p>
-                  <p>• <strong>Free Shipping</strong>: Complimentary delivery on orders above ₹999 across all pin codes.</p>
+                  {freeShippingThreshold > 0 && <p>• <strong>Free Shipping</strong>: Complimentary delivery on orders above ₹{freeShippingThreshold.toLocaleString('en-IN')} across all pin codes.</p>}
                 </div>
               </Accordion>
             </div>

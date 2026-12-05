@@ -2,7 +2,7 @@ import { Response } from "express";
 import { prisma, invalidateSettingsCache } from "../config/db";
 import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { successResponse, errorResponse } from "../utils/apiResponse";
-import { buildSettings, whatsappDigits } from "../utils/storeSettings";
+import { announcementFor, buildSettings, whatsappDigits } from "../utils/storeSettings";
 
 export const getSettings = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -24,7 +24,7 @@ export const getPublicSettings = async (_req: AuthenticatedRequest, res: Respons
     shippingFee: values.shippingFee,
     freeShippingThreshold: values.freeShippingThreshold,
     currency: values.currency,
-    announcementText: values.announcementText,
+    announcementText: announcementFor(values.announcementText, values.freeShippingThreshold),
     // Business contact details, shown on the contact and policy pages.
     store: { name: values.storeName, email: values.storeEmail, phone: values.storePhone, address: values.storeAddress },
     // Orders are completed on WhatsApp: the storefront sends the customer here with the order details typed out.

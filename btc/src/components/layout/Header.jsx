@@ -99,6 +99,8 @@ export function Header() {
     { to: '/category/skin-care-products', label: 'Skincare' },
     { to: '/category/lip-care', label: 'Lip Care' },
     { to: '/category/hair-care-products', label: 'Hair Care' },
+    { to: '/category/cold-process-soaps', label: 'Cold Process Soaps' },
+    { to: '/category/glycerin-soaps', label: 'Glycerin Soaps' },
     { to: '/category/household-products', label: 'Household' },
     { to: '/category/kids', label: 'Kids' },
   ];

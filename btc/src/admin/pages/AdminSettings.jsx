@@ -13,7 +13,7 @@ const defaultSettings = {
   freeShippingThreshold: 999,
   lowStockAlertThreshold: 5,
   currency: 'INR',
-  announcementText: 'Free shipping on orders above ₹999',
+  announcementText: 'Free shipping on orders above {threshold}',
   instagramUrl: '',
   facebookUrl: '',
   pinterestUrl: '',
@@ -173,9 +173,10 @@ export default function AdminSettings() {
                 value={settings.announcementText}
                 onChange={(e) => setSettings(prev => ({ ...prev, announcementText: e.target.value }))}
                 disabled={loading}
-                placeholder="E.g., Free shipping on orders above ₹999"
+                placeholder="E.g., Free shipping on orders above {threshold}"
                 className="w-full bg-gray-50 border border-gray-200 focus:border-gray-900 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none disabled:opacity-50"
               />
+              <p className="text-[11px] text-gray-500 mt-1">Write {'{threshold}'} to show the free-shipping amount above. In a free-shipping message, any ₹ amount is updated to it automatically.</p>
             </div>
 
             <div>
