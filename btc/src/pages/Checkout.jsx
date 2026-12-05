@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { Input } from '../components/ui/Input';
@@ -272,7 +272,7 @@ export default function Checkout() {
                 Place Order
               </Button>
               <p className="text-[10px] text-[#8C8178] text-center mt-3 leading-relaxed">
-                By placing your order, you agree to our Terms & Privacy Policy.
+                By placing your order, you agree to our <Link to="/policies/terms" target="_blank" className="underline">Terms</Link>, <Link to="/policies/privacy" target="_blank" className="underline">Privacy Policy</Link> and <Link to="/policies/returns" target="_blank" className="underline">Returns Policy</Link>.
               </p>
             </div>
           </div>

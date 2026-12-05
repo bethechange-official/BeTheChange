@@ -17,7 +17,7 @@ export const getSettings = async (req: AuthenticatedRequest, res: Response): Pro
 export const getPublicSettings = async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
   res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=60");
   const settings = await prisma.setting.findMany({
-    where: { key: { in: ["shippingFee", "freeShippingThreshold", "currency", "announcementText", "instagramUrl", "facebookUrl", "pinterestUrl"] } },
+    where: { key: { in: ["shippingFee", "freeShippingThreshold", "currency", "announcementText", "instagramUrl", "facebookUrl", "pinterestUrl", "storeName", "storeEmail", "storePhone", "storeAddress"] } },
   });
   const values = buildSettings(settings);
   successResponse(res, "Store settings retrieved", {
@@ -25,6 +25,8 @@ export const getPublicSettings = async (_req: AuthenticatedRequest, res: Respons
     freeShippingThreshold: values.freeShippingThreshold,
     currency: values.currency,
     announcementText: values.announcementText,
+    // Business contact details, shown on the contact and policy pages.
+    store: { name: values.storeName, email: values.storeEmail, phone: values.storePhone, address: values.storeAddress },
     social: {
       instagram: values.instagramUrl || null,
       facebook: values.facebookUrl || null,

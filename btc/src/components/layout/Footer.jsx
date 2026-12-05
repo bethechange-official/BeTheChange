@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { settingsService } from '../../services/settingsService';
+import { useStoreSettings } from '../../utils/useStoreSettings';
 
 const footerLinks = {
   Shop: [
@@ -18,21 +17,16 @@ const footerLinks = {
   'Customer Care': [
     { label: 'Track Your Order', to: '/track-order' },
     { label: 'Contact Us', to: '/contact' },
-    { label: 'FAQs', to: '/contact' },
-    { label: 'Shipping', to: '/contact' },
-    { label: 'Returns', to: '/contact' },
-    { label: 'Terms & Conditions', to: '/contact' },
-    { label: 'Privacy Policy', to: '/contact' },
+    { label: 'FAQs', to: '/faq' },
+    { label: 'Shipping Policy', to: '/policies/shipping' },
+    { label: 'Returns & Refunds', to: '/policies/returns' },
+    { label: 'Terms & Conditions', to: '/policies/terms' },
+    { label: 'Privacy Policy', to: '/policies/privacy' },
   ],
 };
 
 export function Footer() {
-  const [social, setSocial] = useState({});
-  useEffect(() => {
-    settingsService.getPublicSettings()
-      .then((r) => setSocial(r?.data?.social || {}))
-      .catch(() => undefined);
-  }, []);
+  const { social } = useStoreSettings();
   const hasSocial = Boolean(social.instagram || social.facebook || social.pinterest);
 
   return (
