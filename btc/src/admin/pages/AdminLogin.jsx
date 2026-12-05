@@ -38,9 +38,7 @@ export default function AdminLogin() {
         
         {/* Brand Logo & Header */}
         <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-full bg-[#111111] text-white flex items-center justify-center font-serif text-2xl font-bold mx-auto mb-3 shadow-md">
-            B
-          </div>
+          <img src="/logo.png" alt="Be The Change" className="h-20 w-auto mx-auto mb-3 object-contain" />
           <h1 className="font-serif text-3xl font-bold text-[#111111]">Be The Change</h1>
           <p className="text-xs tracking-[0.25em] uppercase text-[#8A8580] font-medium mt-1">Admin Portal Access</p>
         </div>
