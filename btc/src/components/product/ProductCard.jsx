@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Heart, Plus } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
@@ -13,11 +13,17 @@ export function ProductCard({ product, onAddToCart }) {
   const wishlist = useWishlist();
   const wishlisted = wishlist?.has(product.id) ?? false;
 
+  const navigate = useNavigate();
   const soldOut = product.stock <= 0;
   const href = `/product/${product.slug || product.id}`;
+  // Products with options (size, shade…) are added from their page, where the option is chosen.
+  const hasOptions = product.variants?.length > 0;
+  const prices = hasOptions ? product.variants.map((v) => Number(v.price)) : [];
+  const priceVaries = hasOptions && Math.min(...prices) !== Math.max(...prices);
 
   const handleAdd = async (e) => {
     e.preventDefault();
+    if (hasOptions) { navigate(href); return; }
     if (soldOut || adding) return;
     setAdding(true);
     const result = await addToCart(product, 1);
@@ -77,7 +83,7 @@ export function ProductCard({ product, onAddToCart }) {
             onClick={handleAdd}
             className="hidden sm:flex absolute inset-x-3 bottom-3 items-center justify-center gap-2 bg-[#1F1A16]/95 backdrop-blur-sm text-[#F8F5F0] text-[10px] tracking-[0.24em] uppercase font-medium py-3.5 translate-y-[calc(100%+12px)] group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] hover:bg-[#3A322B]"
           >
-            {adding ? 'Adding…' : 'Add to bag'}
+            {hasOptions ? 'Choose options' : adding ? 'Adding…' : 'Add to bag'}
           </button>
         )}
       </Link>
@@ -104,7 +110,7 @@ export function ProductCard({ product, onAddToCart }) {
 
         <div className="flex items-end justify-between mt-auto pt-3">
           <div className="flex items-baseline gap-2">
-            <span className="text-sm sm:text-[15px] font-medium text-[#1F1A16]">₹{product.price.toLocaleString('en-IN')}</span>
+            <span className="text-sm sm:text-[15px] font-medium text-[#1F1A16]">{priceVaries ? 'From ' : ''}₹{product.price.toLocaleString('en-IN')}</span>
             {product.originalPrice > product.price && (
               <span className="text-[11px] sm:text-xs text-[#8C8178] line-through font-light">₹{product.originalPrice.toLocaleString('en-IN')}</span>
             )}
@@ -115,7 +121,7 @@ export function ProductCard({ product, onAddToCart }) {
             onClick={handleAdd}
             disabled={soldOut}
             className="sm:hidden w-8 h-8 rounded-full border border-[#1F1A16] text-[#1F1A16] flex items-center justify-center disabled:opacity-30 active:bg-[#1F1A16] active:text-[#F8F5F0] transition-colors"
-            aria-label={soldOut ? 'Sold out' : 'Add to bag'}
+            aria-label={soldOut ? 'Sold out' : hasOptions ? `Choose options for ${product.name}` : 'Add to bag'}
           >
             <Plus size={14} strokeWidth={1.5} />
           </button>

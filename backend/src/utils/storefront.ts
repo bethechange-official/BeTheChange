@@ -5,11 +5,13 @@ import { prisma } from "../config/db";
 import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { AppError } from "../middleware/error.middleware";
 import { guestCartCookieOptions } from "./cookies";
+import { activeVariantsInclude, formatVariant, unitPrice } from "./variants";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const productInclude = {
   images: { orderBy: { sortOrder: "asc" as const } },
+  ...activeVariantsInclude,
 };
 
 export const formatProduct = <T extends { price: Prisma.Decimal; originalPrice: Prisma.Decimal | null; images: Array<{ url: string }> }>(product: T) => ({
@@ -18,23 +20,27 @@ export const formatProduct = <T extends { price: Prisma.Decimal; originalPrice: 
   originalPrice: product.originalPrice === null ? null : Number(product.originalPrice),
   images: product.images.map((image) => image.url),
   ...("ratingAverage" in product ? { ratingAverage: Number((product as { ratingAverage: Prisma.Decimal }).ratingAverage) } : {}),
+  ...("variants" in product ? { variants: (product as unknown as { variants: Parameters<typeof formatVariant>[0][] }).variants.map(formatVariant) } : {}),
 });
 
 export const cartInclude = {
   items: {
     orderBy: { createdAt: "asc" as const },
-    include: { product: { include: productInclude } },
+    include: { product: { include: productInclude }, variant: true },
   },
 };
 
 export const formatCart = (cart: any) => ({
   id: cart.id,
   items: cart.items
-    .filter((item: any) => item.product?.isActive)
+    // A line whose product or variant was switched off is hidden (and refused at checkout).
+    .filter((item: any) => item.product?.isActive && (!item.variantId || item.variant?.isActive))
     .map((item: any) => ({
       id: item.id,
       quantity: item.quantity,
-      price: Number(item.price),
+      // Always the current price, so the bag matches what checkout charges.
+      price: unitPrice(item),
+      variant: item.variant ? { id: item.variant.id, name: item.variant.name, stock: item.variant.stock } : null,
       product: formatProduct(item.product),
     })),
 });
@@ -79,14 +85,14 @@ export const mergeGuestCart = async (req: Request, res: Response, userId: string
     if (!guestCart) return;
     const userCart = await tx.cart.upsert({ where: { userId }, update: {}, create: { userId } });
     for (const item of guestCart.items) {
-      const existing = await tx.cartItem.findUnique({
-        where: { cartId_productId: { cartId: userCart.id, productId: item.productId } },
+      const existing = await tx.cartItem.findFirst({
+        where: { cartId: userCart.id, productId: item.productId, variantId: item.variantId },
       });
-      await tx.cartItem.upsert({
-        where: { cartId_productId: { cartId: userCart.id, productId: item.productId } },
-        update: { quantity: Math.min(99, (existing?.quantity || 0) + item.quantity), price: item.price },
-        create: { cartId: userCart.id, productId: item.productId, quantity: item.quantity, price: item.price },
-      });
+      if (existing) {
+        await tx.cartItem.update({ where: { id: existing.id }, data: { quantity: Math.min(99, existing.quantity + item.quantity), price: item.price } });
+      } else {
+        await tx.cartItem.create({ data: { cartId: userCart.id, productId: item.productId, variantId: item.variantId, quantity: item.quantity, price: item.price } });
+      }
     }
     await tx.cart.delete({ where: { id: guestCart.id } });
   });
@@ -116,8 +122,8 @@ export const assertCouponApplicable = <T extends CouponRules>(coupon: T | null, 
   return coupon;
 };
 
-export const calculateCartSubtotal = (items: Array<{ quantity: number; product: { price: Prisma.Decimal | number } }>): number =>
-  Math.round(items.reduce((sum, item) => sum + Number(item.product.price) * item.quantity, 0) * 100) / 100;
+export const calculateCartSubtotal = (items: Array<{ quantity: number; product: { price: Prisma.Decimal | number }; variant?: { price: Prisma.Decimal | number } | null }>): number =>
+  Math.round(items.reduce((sum, item) => sum + unitPrice(item) * item.quantity, 0) * 100) / 100;
 
 export const calculateCouponDiscount = (coupon: {
   discountType: "PERCENTAGE" | "FLAT";

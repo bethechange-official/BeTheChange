@@ -242,7 +242,7 @@ export default function AdminOrderDetails() {
               <tbody className="divide-y divide-gray-100">
                 {order.items?.map((item, idx) => (
                   <tr key={idx}>
-                    <td className="py-3.5 px-3 font-semibold text-gray-900">{item.productName || item.name}</td>
+                    <td className="py-3.5 px-3 font-semibold text-gray-900">{item.productName || item.name}{item.variantName && <span className="block text-xs font-normal text-gray-500">{item.variantName}</span>}</td>
                     <td className="py-3.5 px-3 text-right">₹{item.price?.toLocaleString()}</td>
                     <td className="py-3.5 px-3 text-right font-bold">{item.quantity}</td>
                     <td className="py-3.5 px-3 text-right font-bold text-gray-900">

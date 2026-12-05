@@ -65,7 +65,7 @@ export const getOrders = async (req: AuthenticatedRequest, res: Response): Promi
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { [sort]: direction },
-        include: { items: { select: { id: true, productName: true, price: true, quantity: true, image: true } } },
+        include: { items: { select: { id: true, productName: true, variantName: true, price: true, quantity: true, image: true } } },
       }),
       prisma.order.count({ where }),
     ]);
@@ -84,7 +84,7 @@ export const getOrderById = async (req: AuthenticatedRequest, res: Response): Pr
     const order = await prisma.order.findUnique({
       where: { id: String(req.params.id) },
       include: {
-        items: { select: { id: true, productId: true, productName: true, price: true, quantity: true, image: true } },
+        items: { select: { id: true, productId: true, productName: true, variantName: true, price: true, quantity: true, image: true } },
         coupon: { select: { code: true, discountType: true, discountValue: true } },
       },
     });
@@ -143,6 +143,9 @@ export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response
           if (item.productId) {
             await tx.product.updateMany({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
           }
+          if (item.variantId) {
+            await tx.productVariant.updateMany({ where: { id: item.variantId }, data: { stock: { increment: item.quantity } } });
+          }
         }
         // Give the coupon use back so a cancelled order doesn't count against the usage limit.
         if (order.couponId) {
@@ -152,7 +155,7 @@ export const updateOrderStatus = async (req: AuthenticatedRequest, res: Response
       return tx.order.findUniqueOrThrow({
         where: { id },
         include: {
-          items: { select: { id: true, productId: true, productName: true, price: true, quantity: true, image: true } },
+          items: { select: { id: true, productId: true, productName: true, variantName: true, price: true, quantity: true, image: true } },
           coupon: { select: { code: true, discountType: true, discountValue: true } },
         },
       });

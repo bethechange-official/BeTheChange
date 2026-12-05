@@ -17,7 +17,7 @@ export function whatsappOrderMessage(order, storeName = 'Be The Change') {
     `Hi ${storeName}! I'd like to confirm my order.`,
     '',
     `*Order ${order.orderNumber}*`,
-    ...(order.items || []).map((i) => `• ${i.productName} × ${i.quantity} — ${rupees(Number(i.price) * i.quantity)}`),
+    ...(order.items || []).map((i) => `• ${i.productName}${i.variantName ? ` (${i.variantName})` : ''} × ${i.quantity} — ${rupees(Number(i.price) * i.quantity)}`),
     '',
     `Subtotal: ${rupees(order.subtotal)}`,
   ];

@@ -104,7 +104,7 @@ export default function TrackOrder() {
                   <div className="w-14 h-14 bg-[#EFE9E0] flex-shrink-0 overflow-hidden flex items-center justify-center">
                     {item.image ? <img src={item.image} alt="" className="w-full h-full object-cover" /> : <Package size={16} className="text-[#8C8178]" />}
                   </div>
-                  <p className="flex-1 font-serif text-base text-[#1F1A16]">{item.productName} <span className="text-xs text-[#8C8178] font-sans">× {item.quantity}</span></p>
+                  <p className="flex-1 font-serif text-base text-[#1F1A16]">{item.productName}{item.variantName && <span className="text-sm text-[#8C8178]"> · {item.variantName}</span>} <span className="text-xs text-[#8C8178] font-sans">× {item.quantity}</span></p>
                   <span className="text-sm">{money(item.price * item.quantity)}</span>
                 </div>
               ))}

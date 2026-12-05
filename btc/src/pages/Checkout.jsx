@@ -265,13 +265,13 @@ export default function Checkout() {
               <h2 className="font-serif text-2xl text-[#1F1A16] mb-6">Order Summary</h2>
               <div className="space-y-4 mb-6">
                 {items.map(item => (
-                  <div key={item.id} className="flex gap-3 items-center">
+                  <div key={item.cartItemId} className="flex gap-3 items-center">
                     <div className="w-12 h-14 bg-[#EFE9E0] flex-shrink-0 overflow-hidden">
                       {(item.images?.[0] || item.image) && <img src={item.images?.[0] || item.image} alt={item.name} className="w-full h-full object-cover" />}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-serif text-sm text-[#1F1A16] truncate">{item.name}</p>
-                      <p className="text-xs text-[#8C8178]">Qty: {item.qty}</p>
+                      <p className="text-xs text-[#8C8178]">{item.variant ? `${item.variant.name} · ` : ''}Qty: {item.qty}</p>
                     </div>
                     <span className="text-sm text-[#1F1A16] flex-shrink-0">₹{(Number(item.price) * item.qty).toLocaleString()}</span>
                   </div>

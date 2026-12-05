@@ -11,7 +11,7 @@ export const validateCoupon = async (req: AuthenticatedRequest, res: Response): 
   try {
     const code = String(req.body.code).trim().toUpperCase();
     const cart = await getExistingCart(req);
-    const items = cart?.items.filter((item) => item.product.isActive) || [];
+    const items = cart?.items.filter((item) => item.product.isActive && (!item.variantId || item.variant?.isActive)) || [];
     if (!items.length) throw new AppError("Your cart is empty", 400);
     const subtotal = calculateCartSubtotal(items);
 

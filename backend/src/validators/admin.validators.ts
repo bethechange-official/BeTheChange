@@ -18,6 +18,22 @@ export const adminCreateSchema = z.object({
   }),
 });
 
+const variantSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1, "Each option needs a name").max(80),
+  sku: z.string().trim().max(60).optional().nullable(),
+  price: z.number().positive("Option price must be positive"),
+  originalPrice: z.number().positive().optional().nullable(),
+  stock: z.number().int().min(0, "Stock cannot be negative"),
+  isActive: z.boolean().default(true),
+});
+
+// Up to 50 options with distinct names (case-insensitive). An empty list removes all variants.
+const variantsSchema = z.array(variantSchema).max(50).optional().refine(
+  (list) => !list || new Set(list.map((v) => v.name.trim().toLowerCase())).size === list.length,
+  "Option names must be different from each other",
+);
+
 export const productCreateSchema = z.object({
   body: z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
@@ -37,6 +53,8 @@ export const productCreateSchema = z.object({
     isFeatured: z.boolean().default(false),
     isActive: z.boolean().default(true),
     images: z.array(imageUrlSchema).max(8).optional(),
+    optionName: z.string().trim().max(40).optional().nullable(),
+    variants: variantsSchema,
   }),
 });
 
@@ -59,6 +77,8 @@ export const productUpdateSchema = z.object({
     isFeatured: z.boolean().optional(),
     isActive: z.boolean().optional(),
     images: z.array(imageUrlSchema).max(8).optional(),
+    optionName: z.string().trim().max(40).optional().nullable(),
+    variants: variantsSchema,
   }),
   params: z.object({
     id: z.string().uuid("Invalid product ID"),

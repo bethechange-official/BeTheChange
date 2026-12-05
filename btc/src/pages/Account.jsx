@@ -57,7 +57,7 @@ export default function Account() {
     createdAt: new Date(order.createdAt).toLocaleString(),
     items: (order.items || []).map((item) => ({
       ...item,
-      name: item.productName,
+      name: item.variantName ? `${item.productName} (${item.variantName})` : item.productName,
       price: Number(item.price),
       images: item.image ? [item.image] : [],
     })),
