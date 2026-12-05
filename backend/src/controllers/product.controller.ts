@@ -78,9 +78,10 @@ export const getProducts = async (req: AuthenticatedRequest, res: Response): Pro
       }
     }
 
-    const orderBy: Record<string, "asc" | "desc"> = {
-      [sort]: order,
-    };
+    const orderBy: Array<Record<string, "asc" | "desc">> = [
+      { [sort]: order },
+      { id: "asc" },
+    ];
 
     const [products, total] = await Promise.all([
       prisma.product.findMany({

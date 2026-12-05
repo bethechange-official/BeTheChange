@@ -97,10 +97,15 @@ export default function ProductDetails() {
     }
   };
 
-  const parseList = (val) => {
+  const parseList = (val, { splitCommas = true } = {}) => {
     if (Array.isArray(val)) return val;
     if (typeof val === 'string' && val.trim()) {
-      return val.split(',').map((s) => s.trim()).filter(Boolean);
+      const parts = val.includes('\n')
+        ? val.split(/\r?\n/)
+        : splitCommas
+          ? val.split(',')
+          : [val];
+      return parts.map((s) => s.trim()).filter(Boolean);
     }
     return [];
   };
@@ -141,7 +146,7 @@ export default function ProductDetails() {
   }
 
   const ingredientsList = parseList(product.ingredients);
-  const benefitsList = parseList(product.benefits);
+  const benefitsList = parseList(product.benefits, { splitCommas: false });
 
   return (
     <main className="pt-6 md:pt-8 pb-20 bg-white min-h-screen text-[#1F1A16]">
@@ -155,7 +160,7 @@ export default function ProductDetails() {
           {product.category && (
             <>
               <Link
-                to={`/category/${product.category.toLowerCase().replace(/\s+/g, '-')}`}
+                to={`/category/${product.categorySlug || product.category.toLowerCase().replace(/\s+/g, '-')}`}
                 className="hover:text-[#1F1A16] transition-colors"
               >
                 {product.category}

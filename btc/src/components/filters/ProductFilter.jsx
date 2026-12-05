@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { categoryService } from '../../services/categoryService';
+import { productService } from '../../services/productService';
 import { sortCategories } from '../../utils/categories';
 
 // Loaded from the API so the filter always matches the categories managed in admin.
@@ -15,7 +16,20 @@ function useCategoryOptions() {
   }, []);
   return ['All', ...names];
 }
-const CONCERNS = ['All', 'Hydration', 'Acne & Blemishes', 'Brightening', 'Sensitive Skin'];
+
+// Loaded from active products so shoppers only see concerns that actually have products.
+function useConcernOptions() {
+  const [concerns, setConcerns] = useState([]);
+  useEffect(() => {
+    let active = true;
+    productService.getConcerns()
+      .then((res) => active && setConcerns(res.data?.concerns || []))
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+  return concerns;
+}
+
 // "min-max" in rupees; an empty side means no limit.
 const PRICE_OPTIONS = [
   { value: '', label: 'Any price' },
@@ -33,6 +47,8 @@ const SORT_OPTIONS = [
 
 export function ProductFilter({ filters, onChange }) {
   const categories = useCategoryOptions();
+  const concerns = useConcernOptions();
+  const concernOptions = ['All', ...concerns, ...(filters.concern !== 'All' && !concerns.includes(filters.concern) ? [filters.concern] : [])];
   return (
     <div className="flex flex-wrap items-center gap-4">
       <FilterSelect
@@ -41,12 +57,14 @@ export function ProductFilter({ filters, onChange }) {
         options={categories.includes(filters.category) ? categories : [...categories, filters.category]}
         onChange={v => onChange({ ...filters, category: v })}
       />
-      <FilterSelect
-        label="Skin Concern"
-        value={filters.concern}
-        options={CONCERNS}
-        onChange={v => onChange({ ...filters, concern: v })}
-      />
+      {(concerns.length > 0 || filters.concern !== 'All') && (
+        <FilterSelect
+          label="Skin Concern"
+          value={filters.concern}
+          options={concernOptions}
+          onChange={v => onChange({ ...filters, concern: v })}
+        />
+      )}
       <FilterSelect
         label="Price"
         value={`${filters.minPrice || ''}${filters.minPrice || filters.maxPrice ? '-' : ''}${filters.maxPrice || ''}`}

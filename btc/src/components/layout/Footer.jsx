@@ -97,8 +97,8 @@ export function Footer() {
           </Link>
           <p className="text-[11px] tracking-wide text-white/35">© {new Date().getFullYear()} Be The Change. Crafted in Hyderabad.</p>
           <div className="flex gap-6">
-            <Link to="/contact" className="text-[11px] tracking-wide text-white/35 hover:text-white/70 transition-colors">Privacy Policy</Link>
-            <Link to="/contact" className="text-[11px] tracking-wide text-white/35 hover:text-white/70 transition-colors">Terms</Link>
+            <Link to="/policies/privacy" className="text-[11px] tracking-wide text-white/35 hover:text-white/70 transition-colors">Privacy Policy</Link>
+            <Link to="/policies/terms" className="text-[11px] tracking-wide text-white/35 hover:text-white/70 transition-colors">Terms</Link>
           </div>
         </div>
       </div>

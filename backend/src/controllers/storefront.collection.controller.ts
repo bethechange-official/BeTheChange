@@ -13,7 +13,7 @@ export const listStorefrontCollections = async (req: Request, res: Response): Pr
     const collections = await prisma.collection.findMany({
       // Only collections with at least one active product appear on the homepage.
       where: { isActive: true, products: { some: activeProducts } },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       select: {
         id: true,
         name: true,
@@ -23,7 +23,7 @@ export const listStorefrontCollections = async (req: Request, res: Response): Pr
         _count: { select: { products: { where: activeProducts } } },
         products: {
           where: activeProducts,
-          orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+          orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }, { id: "asc" }],
           take: perCollection,
           include: productInclude,
         },

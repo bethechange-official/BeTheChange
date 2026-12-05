@@ -21,7 +21,9 @@ export default function CategoryPage() {
         const catRes = await categoryService.getCategories();
         let foundCat = null;
         if (catRes.success) {
-          foundCat = catRes.data.find(c => c.id === category || c.slug === category);
+          foundCat = catRes.data.find(
+            c => c.id === category || c.slug === category || c.name.toLowerCase().replace(/\s+/g, '-') === category.toLowerCase(),
+          );
           setCat(foundCat);
         }
         const catName = foundCat ? foundCat.name : category;

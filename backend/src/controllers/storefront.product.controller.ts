@@ -27,7 +27,7 @@ export const listStorefrontProducts = async (req: AuthenticatedRequest, res: Res
   ] });
   if (category) filters.push({ OR: [{ category }, { categoryRel: { slug: category } }] });
   if (collection) filters.push({ OR: [{ collection }, { collectionRel: { slug: collection } }] });
-  if (skinConcern) filters.push({ skinConcern });
+  if (skinConcern) filters.push({ skinConcern: { contains: skinConcern, mode: "insensitive" } });
   if (Number.isFinite(minPrice) || Number.isFinite(maxPrice)) {
     filters.push({ price: {
       ...(Number.isFinite(minPrice) ? { gte: Math.max(0, minPrice) } : {}),
@@ -36,15 +36,15 @@ export const listStorefrontProducts = async (req: AuthenticatedRequest, res: Res
   }
   const where: Prisma.ProductWhereInput = { isActive: true, ...(filters.length ? { AND: filters } : {}) };
 
-  const orderBy: Prisma.ProductOrderByWithRelationInput = sort === "price-asc"
-    ? { price: "asc" }
+  const orderBy: Prisma.ProductOrderByWithRelationInput[] = sort === "price-asc"
+    ? [{ price: "asc" }, { id: "asc" }]
     : sort === "price-desc"
-      ? { price: "desc" }
+      ? [{ price: "desc" }, { id: "asc" }]
       : sort === "name"
-        ? { name: "asc" }
+        ? [{ name: "asc" }, { id: "asc" }]
         : sort === "featured"
-          ? { isFeatured: "desc" }
-          : { createdAt: "desc" };
+          ? [{ isFeatured: "desc" }, { createdAt: "desc" }, { id: "asc" }]
+          : [{ createdAt: "desc" }, { id: "asc" }];
 
   const [products, totalProducts] = await Promise.all([
     prisma.product.findMany({ where, skip: (page - 1) * limit, take: limit, orderBy, include: productInclude }),
@@ -58,12 +58,29 @@ export const listStorefrontProducts = async (req: AuthenticatedRequest, res: Res
   });
 };
 
+export const listStorefrontConcerns = async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=30");
+  const rows = await prisma.product.findMany({
+    where: { isActive: true, skinConcern: { not: null } },
+    select: { skinConcern: true },
+    distinct: ["skinConcern"],
+  });
+  const seen = new Map<string, string>();
+  for (const row of rows) {
+    for (const part of (row.skinConcern || "").split(",")) {
+      const clean = part.trim();
+      if (clean && !seen.has(clean.toLowerCase())) seen.set(clean.toLowerCase(), clean);
+    }
+  }
+  successResponse(res, "Product concerns retrieved", { concerns: [...seen.values()].sort((a, b) => a.localeCompare(b)) });
+};
+
 export const listFeaturedProducts = async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
   res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=30");
   const products = await prisma.product.findMany({
     where: { isActive: true, isFeatured: true },
     take: 12,
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     include: productInclude,
   });
   successResponse(res, "Featured products retrieved", { products: products.map(formatProduct) });

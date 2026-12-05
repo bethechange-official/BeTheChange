@@ -11,17 +11,22 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 export const productInclude = {
   images: { orderBy: { sortOrder: "asc" as const } },
+  categoryRel: { select: { slug: true } },
   ...activeVariantsInclude,
 };
 
-export const formatProduct = <T extends { price: Prisma.Decimal; originalPrice: Prisma.Decimal | null; images: Array<{ url: string }> }>(product: T) => ({
-  ...product,
-  price: Number(product.price),
-  originalPrice: product.originalPrice === null ? null : Number(product.originalPrice),
-  images: product.images.map((image) => image.url),
-  ...("ratingAverage" in product ? { ratingAverage: Number((product as { ratingAverage: Prisma.Decimal }).ratingAverage) } : {}),
-  ...("variants" in product ? { variants: (product as unknown as { variants: Parameters<typeof formatVariant>[0][] }).variants.map(formatVariant) } : {}),
-});
+export const formatProduct = <T extends { price: Prisma.Decimal; originalPrice: Prisma.Decimal | null; images: Array<{ url: string }> }>(product: T) => {
+  const { categoryRel, ...rest } = product as T & { categoryRel?: { slug: string } | null };
+  return {
+    ...rest,
+    ...(categoryRel ? { categorySlug: categoryRel.slug } : {}),
+    price: Number(product.price),
+    originalPrice: product.originalPrice === null ? null : Number(product.originalPrice),
+    images: product.images.map((image) => image.url),
+    ...("ratingAverage" in product ? { ratingAverage: Number((product as { ratingAverage: Prisma.Decimal }).ratingAverage) } : {}),
+    ...("variants" in product ? { variants: (product as unknown as { variants: Parameters<typeof formatVariant>[0][] }).variants.map(formatVariant) } : {}),
+  };
+};
 
 export const cartInclude = {
   items: {

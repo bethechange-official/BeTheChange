@@ -16,6 +16,10 @@ export const productService = {
     return api.get('/products/featured');
   },
 
+  async getConcerns() {
+    return api.get('/products/concerns');
+  },
+
   async getProductBySlug(slug) {
     return api.get(`/products/${slug}`);
   },

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { getStorefrontProduct, listFeaturedProducts, listStorefrontProducts } from "../controllers/storefront.product.controller";
+import { getStorefrontProduct, listFeaturedProducts, listStorefrontConcerns, listStorefrontProducts } from "../controllers/storefront.product.controller";
 import { getProductsByIds } from "../controllers/wishlist.controller";
 import { listProductReviews, upsertProductReview } from "../controllers/review.controller";
 import { authMiddleware, optionalAuthMiddleware } from "../middleware/auth.middleware";
@@ -18,6 +18,7 @@ const byIdsSchema = z.object({ body: z.object({ productIds: z.array(z.string().u
 const router = Router();
 router.get("/", listStorefrontProducts);
 router.get("/featured", listFeaturedProducts);
+router.get("/concerns", listStorefrontConcerns);
 router.post("/by-ids", validate(byIdsSchema), getProductsByIds);
 router.get("/:slug", getStorefrontProduct);
 router.get("/:slug/reviews", optionalAuthMiddleware, listProductReviews);
