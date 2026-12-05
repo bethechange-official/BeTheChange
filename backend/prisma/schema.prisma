@@ -71,6 +71,7 @@ model User {
   tokenVersion Int       @default(0)
   addresses    Address[]
   passwordResets PasswordResetToken[]
+  wishlist     WishlistItem[]
   cart         Cart?
   orders       Order[]
   createdAt    DateTime  @default(now())
@@ -102,6 +103,7 @@ model Product {
   images            ProductImage[]
   cartItems         CartItem[]
   orderItems        OrderItem[]
+  wishlistedBy      WishlistItem[]
   categoryRel       Category       @relation("ProductCategory", fields: [category], references: [name], onUpdate: Cascade, onDelete: Restrict)
   collectionRel     Collection?    @relation("ProductCollection", fields: [collection], references: [name], onUpdate: Cascade, onDelete: SetNull)
   createdAt         DateTime       @default(now())
@@ -346,4 +348,17 @@ model PasswordResetToken {
 
   @@index([userId, createdAt])
   @@map("password_reset_tokens")
+}
+
+model WishlistItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  productId String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@map("wishlist_items")
 }
