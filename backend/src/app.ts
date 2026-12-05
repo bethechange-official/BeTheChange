@@ -32,6 +32,7 @@ import bannerRoutes from "./routes/banner.routes";
 import storefrontBannerRoutes from "./routes/storefront.banner.routes";
 import storefrontCollectionRoutes from "./routes/storefront.collection.routes";
 import wishlistRoutes from "./routes/wishlist.routes";
+import reviewRoutes from "./routes/review.routes";
 
 const app = express();
 app.disable("x-powered-by");
@@ -109,6 +110,7 @@ app.use("/api/admin/orders", orderRoutes);
 app.use("/api/admin/settings", settingsRoutes);
 app.use("/api/admin/customers", customerRoutes);
 app.use("/api/admin/banners", bannerRoutes);
+app.use("/api/admin/reviews", reviewRoutes);
 
 app.use("/api/auth", customerAuthRoutes);
 app.use("/api/products", storefrontProductRoutes);

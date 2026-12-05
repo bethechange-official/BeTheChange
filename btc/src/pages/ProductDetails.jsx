@@ -10,6 +10,8 @@ import { Toast } from '../components/ui/Toast';
 import { useCart } from '../context/CartContext';
 import { productService } from '../services/productService';
 import { useWishlist } from '../context/WishlistContext';
+import { ProductReviews } from '../components/product/ProductReviews';
+import { Stars } from '../components/product/Stars';
 
 export default function ProductDetails() {
   const wishlist = useWishlist();
@@ -17,6 +19,7 @@ export default function ProductDetails() {
   const [product, setProduct] = useState(null);
   const wishlisted = product ? wishlist.has(product.id) : false;
   const [related, setRelated] = useState([]);
+  const [ratingSummary, setRatingSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
   const [toast, setToast] = useState(null);
@@ -195,6 +198,12 @@ export default function ProductDetails() {
               <h1 className="font-serif text-3xl sm:text-4xl text-[#1F1A16] font-normal leading-snug mb-3">
                 {product.name}
               </h1>
+              {(ratingSummary?.count ?? product.ratingCount) > 0 && (
+                <a href="#reviews" className="inline-flex items-center gap-2 text-xs text-[#8C8178] hover:text-[#1F1A16] mb-3">
+                  <Stars value={ratingSummary?.average ?? product.ratingAverage} size={14} />
+                  {(ratingSummary?.average ?? product.ratingAverage).toFixed(1)} · {ratingSummary?.count ?? product.ratingCount} review{(ratingSummary?.count ?? product.ratingCount) === 1 ? '' : 's'}
+                </a>
+              )}
 
             </div>
 
@@ -359,6 +368,8 @@ export default function ProductDetails() {
             </div>
           </div>
         </div>
+
+        <ProductReviews productSlug={product.slug || product.id} productName={product.name} onSummary={setRatingSummary} />
 
         {/* Related Products Section */}
         {related.length > 0 && (

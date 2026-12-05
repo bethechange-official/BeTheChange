@@ -38,6 +38,7 @@ const AdminCustomers = lazy(() => import('./admin/pages/AdminCustomers'));
 const AdminOrders = lazy(() => import('./admin/pages/AdminOrders'));
 const AdminOrderDetails = lazy(() => import('./admin/pages/AdminOrderDetails'));
 const AdminSettings = lazy(() => import('./admin/pages/AdminSettings'));
+const AdminReviews = lazy(() => import('./admin/pages/AdminReviews'));
 const AdminSliders = lazy(() => import('./admin/pages/AdminSliders'));
 
 function AppContent() {
@@ -89,6 +90,7 @@ function AppContent() {
           <Route path="/admin/orders" element={<AdminOrders />} />
           <Route path="/admin/orders/:id" element={<AdminOrderDetails />} />
           <Route path="/admin/sliders" element={<AdminSliders />} />
+          <Route path="/admin/reviews" element={<AdminReviews />} />
           <Route path="/admin/settings" element={<AdminSettings />} />
         </Route>
 

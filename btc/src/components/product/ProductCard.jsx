@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Heart, Plus } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
+import { Stars } from './Stars';
 
 export function ProductCard({ product, onAddToCart }) {
   const [hovered, setHovered] = useState(false);
@@ -95,6 +96,11 @@ export function ProductCard({ product, onAddToCart }) {
         </Link>
 
         <p className="text-[11px] sm:text-xs text-[#8C8178] font-light line-clamp-1 mt-1">{subtext}</p>
+        {product.ratingCount > 0 && (
+          <p className="flex items-center gap-1.5 mt-1.5 text-[10px] text-[#8C8178]">
+            <Stars value={Number(product.ratingAverage)} size={11} /> ({product.ratingCount})
+          </p>
+        )}
 
         <div className="flex items-end justify-between mt-auto pt-3">
           <div className="flex items-baseline gap-2">
