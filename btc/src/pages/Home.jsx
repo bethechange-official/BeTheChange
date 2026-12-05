@@ -122,15 +122,6 @@ export default function Home() {
                 <span className="border-b border-[#1F1A16]/30 group-hover:border-[#1F1A16] pb-1 transition-colors">Our story</span>
               </Link>
             </motion.div>
-
-            <motion.dl variants={fadeUp} className="grid grid-cols-3 gap-6 max-w-lg mt-10 sm:mt-14 pt-6 border-t border-[#E4DDD2]">
-              {[['Free', 'Of fragrance'], ['Cruelty', 'Free, always'], ['Small', 'Batch formulas']].map(([k, v]) => (
-                <div key={v}>
-                  <dt className="font-serif text-2xl sm:text-3xl font-light text-[#1F1A16]">{k}</dt>
-                  <dd className="text-[10px] sm:text-[11px] tracking-[0.12em] uppercase text-[#8C8178] mt-1.5 leading-snug">{v}</dd>
-                </div>
-              ))}
-            </motion.dl>
           </motion.div>
 
           {/* Product stage */}

@@ -16,7 +16,8 @@ export const defaultSettings = {
   freeShippingThreshold: 999,
   lowStockAlertThreshold: 5,
   currency: "INR",
-  announcementText: "Free shipping on orders above ₹999",
+  // {threshold} is replaced with the current free-shipping amount (see announcementFor).
+  announcementText: "Free shipping on orders above {threshold}",
   instagramUrl: "",
   facebookUrl: "",
   pinterestUrl: "",
@@ -42,6 +43,19 @@ export const buildSettings = (rows: Array<{ key: string; value: string }>) => {
 export const whatsappDigits = (value: string | undefined | null) => {
   const digits = String(value || "").replace(/\D/g, "").replace(/^0+/, "");
   return digits.length === 10 ? `91${digits}` : digits.length >= 11 && digits.length <= 15 ? digits : "";
+};
+
+const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+/**
+ * The announcement bar text with the free-shipping amount kept in step with the threshold setting:
+ * "{threshold}" is replaced with it, and in a free-shipping message any written ₹ amount is updated to it,
+ * so changing the threshold in the admin panel updates the banner too.
+ */
+export const announcementFor = (text: string, threshold: number) => {
+  if (!text) return text;
+  if (text.includes("{threshold}")) return text.split("{threshold}").join(inr(threshold));
+  return /free\s+(shipping|delivery)/i.test(text) ? text.replace(/₹\s?[\d,]+(\.\d+)?/, inr(threshold)) : text;
 };
 
 type Db = Prisma.TransactionClient | typeof prisma;

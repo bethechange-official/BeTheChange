@@ -8,6 +8,8 @@ const footerLinks = {
     { label: 'Skincare', to: '/category/skin-care-products' },
     { label: 'Lip Care', to: '/category/lip-care' },
     { label: 'Hair Care', to: '/category/hair-care-products' },
+    { label: 'Cold Process Soaps', to: '/category/cold-process-soaps' },
+    { label: 'Glycerin Soaps', to: '/category/glycerin-soaps' },
     { label: 'Household', to: '/category/household-products' },
     { label: 'Kids', to: '/category/kids' },
   ],
