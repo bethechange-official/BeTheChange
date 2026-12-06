@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Sparkles, Droplets, Feather, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ArrowLeft, ArrowUpRight, Sparkles, Droplets, Feather, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Button } from '../components/ui/Button';
 import { SectionHeading } from '../components/ui/SectionHeading';
@@ -62,6 +62,7 @@ export default function Home() {
   const [categories, setCategories] = useState([]);
   const [slides, setSlides] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [heroIndex, setHeroIndex] = useState(0);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -91,10 +92,20 @@ export default function Home() {
       .catch(() => {});
   }, []);
 
+  const heroProducts = collections.flatMap(collection =>
+    collection.products.filter(product => product.images?.[0]).map(product => ({ product, collectionName: collection.name }))
+  ).filter((entry, index, entries) => entries.findIndex(candidate => candidate.product.id === entry.product.id) === index);
+
+  useEffect(() => {
+    if (heroProducts.length < 2) return;
+    const timer = window.setInterval(() => setHeroIndex(index => (index + 1) % heroProducts.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [heroProducts.length]);
+
   const onAdd = (p) => (result) => setToast(result.success ? `${p.name} added to bag` : result.message);
-  // Hero spotlight: first product with an image from the first collection shown on the page.
-  const hero = collections.flatMap(c => c.products).find(p => p.images?.[0]);
-  const heroLabel = collections.find(c => c.products.includes(hero))?.name || 'Most loved';
+  const currentHero = heroProducts[heroIndex % heroProducts.length];
+  const hero = currentHero?.product;
+  const heroLabel = currentHero?.collectionName || 'Most loved';
 
   return (
     <main className="bg-white text-[#1F1A16] overflow-hidden">
@@ -118,9 +129,6 @@ export default function Home() {
               <Button as={Link} to="/shop" size="lg">
                 Shop the collection <ArrowRight size={14} strokeWidth={1.5} />
               </Button>
-              <Link to="/about" className="group inline-flex items-center gap-2 text-[11px] tracking-[0.24em] uppercase font-medium text-[#1F1A16] py-3">
-                <span className="border-b border-[#1F1A16]/30 group-hover:border-[#1F1A16] pb-1 transition-colors">Our story</span>
-              </Link>
             </motion.div>
           </motion.div>
 
@@ -135,7 +143,7 @@ export default function Home() {
               <div className="absolute -inset-5 sm:-inset-7 rounded-t-full bg-[#EFE9E0]" aria-hidden />
               <div className="grain relative aspect-[4/5] rounded-t-full overflow-hidden bg-[#E4DCCF]">
                 {hero ? (
-                  <img src={hero.images[0]} alt={hero.name} className="w-full h-full object-cover" />
+                  <img key={hero.id} src={hero.images[0]} alt={hero.name} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <img src="/logo.png" alt="" className="w-1/2 opacity-30" />
@@ -157,6 +165,14 @@ export default function Home() {
                     <ArrowUpRight size={16} strokeWidth={1.4} />
                   </span>
                 </Link>
+              )}
+
+              {heroProducts.length > 1 && (
+                <div className="absolute top-4 left-4 flex items-center gap-2 bg-[#F8F5F0]/90 p-1 backdrop-blur-sm" aria-label="Featured products">
+                  <button type="button" onClick={() => setHeroIndex(index => (index - 1 + heroProducts.length) % heroProducts.length)} aria-label="Previous featured product" className="w-8 h-8 flex items-center justify-center hover:bg-[#1F1A16] hover:text-white transition-colors"><ArrowLeft size={15} /></button>
+                  <span className="text-xs tabular-nums">{heroIndex % heroProducts.length + 1} / {heroProducts.length}</span>
+                  <button type="button" onClick={() => setHeroIndex(index => (index + 1) % heroProducts.length)} aria-label="Next featured product" className="w-8 h-8 flex items-center justify-center hover:bg-[#1F1A16] hover:text-white transition-colors"><ArrowRight size={15} /></button>
+                </div>
               )}
 
               <div className="hidden sm:flex absolute -top-4 -right-4 w-24 h-24 rounded-full bg-[#1F1A16] text-[#F8F5F0] items-center justify-center text-center p-4 rotate-[-8deg]">

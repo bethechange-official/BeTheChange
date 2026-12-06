@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, Plus } from 'lucide-react';
+import { Heart, Minus, Plus, Trash2 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { Stars } from './Stars';
 
 export function ProductCard({ product, onAddToCart }) {
   const [hovered, setHovered] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
-  const { addToCart } = useCart();
+  const { items, addToCart, updateQuantity, removeFromCart } = useCart();
   const wishlist = useWishlist();
   const wishlisted = wishlist?.has(product.id) ?? false;
 
@@ -18,17 +18,36 @@ export function ProductCard({ product, onAddToCart }) {
   const href = `/product/${product.slug || product.id}`;
   // Products with options (size, shade…) are added from their page, where the option is chosen.
   const hasOptions = product.variants?.length > 0;
+  const cartLines = items.filter(item => item.id === product.id);
+  const cartLine = cartLines[cartLines.length - 1];
+  const quantity = cartLines.reduce((sum, item) => sum + item.qty, 0);
   const prices = hasOptions ? product.variants.map((v) => Number(v.price)) : [];
   const priceVaries = hasOptions && Math.min(...prices) !== Math.max(...prices);
 
-  const handleAdd = async (e) => {
-    e.preventDefault();
-    if (hasOptions) { navigate(href); return; }
-    if (soldOut || adding) return;
-    setAdding(true);
-    const result = await addToCart(product, 1);
-    setAdding(false);
-    onAddToCart?.(result);
+  const changeQuantity = async (action) => {
+    if (updating) return;
+    if (hasOptions && action === 'increase') { navigate(href); return; }
+    if (soldOut && action === 'increase') return;
+    setUpdating(true);
+    try {
+      let result;
+      if (action === 'remove') {
+        result = { success: true };
+        for (const line of cartLines) {
+          result = await removeFromCart(line.cartItemId);
+          if (!result.success) break;
+        }
+      } else {
+        result = action === 'decrease'
+          ? await updateQuantity(cartLine.cartItemId, cartLine.qty - 1)
+          : quantity === 0
+            ? await addToCart(product, 1)
+            : await updateQuantity(cartLine.cartItemId, cartLine.qty + 1);
+      }
+      onAddToCart?.(result);
+    } finally {
+      setUpdating(false);
+    }
   };
 
   const discount = product.originalPrice
@@ -50,7 +69,8 @@ export function ProductCard({ product, onAddToCart }) {
       onMouseLeave={() => setHovered(false)}
     >
       {/* IMAGE */}
-      <Link to={href} className="block overflow-hidden relative bg-[#EFE9E0] aspect-[4/5]">
+      <div className="relative overflow-hidden bg-[#EFE9E0] aspect-[4/5]">
+        <Link to={href} className="block w-full h-full">
         {product.images?.[0] && !imgFailed ? (
           <img
             onError={() => setImgFailed(true)}
@@ -68,25 +88,26 @@ export function ProductCard({ product, onAddToCart }) {
             {badge}
           </span>
         )}
+        </Link>
 
         <button
-          onClick={(e) => { e.preventDefault(); wishlist?.toggle(product.id).catch(() => undefined); }}
+          onClick={() => { wishlist?.toggle(product.id).catch(() => undefined); }}
           className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center bg-[#F8F5F0]/80 backdrop-blur-sm text-[#1F1A16] transition-all duration-300 hover:bg-white sm:opacity-0 sm:group-hover:opacity-100"
           aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
         >
           <Heart size={13} strokeWidth={1.5} fill={wishlisted ? '#1F1A16' : 'none'} />
         </button>
 
-        {/* Quick add: slides up on hover (desktop) */}
+        {/* Cart controls stay available even before the product is added. */}
         {!soldOut && (
-          <button
-            onClick={handleAdd}
-            className="hidden sm:flex absolute inset-x-3 bottom-3 items-center justify-center gap-2 bg-[#1F1A16]/95 backdrop-blur-sm text-[#F8F5F0] text-[10px] tracking-[0.24em] uppercase font-medium py-3.5 translate-y-[calc(100%+12px)] group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] hover:bg-[#3A322B]"
-          >
-            {hasOptions ? 'Choose options' : adding ? 'Adding…' : 'Add to bag'}
-          </button>
+          <div className="hidden sm:flex absolute inset-x-3 bottom-3 items-center justify-between bg-[#1F1A16]/95 backdrop-blur-sm text-[#F8F5F0] px-2 py-1 translate-y-[calc(100%+12px)] group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)]" aria-label={`${product.name} bag controls`}>
+            <button type="button" onClick={() => changeQuantity('decrease')} disabled={updating || quantity === 0} aria-label={`Decrease ${product.name} quantity`} className="p-2 disabled:opacity-30"><Minus size={16} /></button>
+            <span aria-live="polite" className="text-sm tabular-nums">{quantity}</span>
+            <button type="button" onClick={() => changeQuantity('increase')} disabled={updating || (!hasOptions && quantity >= Math.min(product.stock, 99))} aria-label={`Increase ${product.name} quantity`} className="p-2 disabled:opacity-30"><Plus size={16} /></button>
+            <button type="button" onClick={() => changeQuantity('remove')} disabled={updating || quantity === 0} aria-label={`Remove ${product.name} from bag`} className="p-2 disabled:opacity-30"><Trash2 size={16} /></button>
+          </div>
         )}
-      </Link>
+      </div>
 
       {/* DETAILS */}
       <div className="flex flex-col flex-1 pt-4">
@@ -116,15 +137,12 @@ export function ProductCard({ product, onAddToCart }) {
             )}
           </div>
 
-          {/* Mobile add button */}
-          <button
-            onClick={handleAdd}
-            disabled={soldOut}
-            className="sm:hidden w-8 h-8 rounded-full border border-[#1F1A16] text-[#1F1A16] flex items-center justify-center disabled:opacity-30 active:bg-[#1F1A16] active:text-[#F8F5F0] transition-colors"
-            aria-label={soldOut ? 'Sold out' : hasOptions ? `Choose options for ${product.name}` : 'Add to bag'}
-          >
-            <Plus size={14} strokeWidth={1.5} />
-          </button>
+          <div className="sm:hidden flex items-center gap-0.5" aria-label={`${product.name} bag controls`}>
+            <button type="button" onClick={() => changeQuantity('decrease')} disabled={updating || quantity === 0} aria-label={`Decrease ${product.name} quantity`} className="p-1 disabled:opacity-30"><Minus size={14} /></button>
+            <span aria-live="polite" className="min-w-4 text-center text-sm tabular-nums">{quantity}</span>
+            <button type="button" onClick={() => changeQuantity('increase')} disabled={updating || soldOut || (!hasOptions && quantity >= Math.min(product.stock, 99))} aria-label={`Increase ${product.name} quantity`} className="p-1 disabled:opacity-30"><Plus size={14} /></button>
+            <button type="button" onClick={() => changeQuantity('remove')} disabled={updating || quantity === 0} aria-label={`Remove ${product.name} from bag`} className="p-1 disabled:opacity-30"><Trash2 size={14} /></button>
+          </div>
         </div>
       </div>
     </div>

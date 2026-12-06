@@ -85,7 +85,7 @@ export function CartProvider({ children }) {
       if (response.success) {
         const price = Number(variant?.price ?? product.price);
         trackEvent('add_to_cart', { currency: 'INR', value: price * quantity, items: [{ ...analyticsItem(product, quantity), price, item_variant: variant?.name }] });
-        loadCart();
+        await loadCart();
         return { success: true };
       }
       return { success: false, message: response.message };
@@ -98,7 +98,7 @@ export function CartProvider({ children }) {
     try {
       const response = await cartService.updateCartItem(cartItemId, qty);
       if (response.success) {
-        loadCart();
+        await loadCart();
         return { success: true };
       }
       return { success: false, message: response.message };
@@ -111,7 +111,7 @@ export function CartProvider({ children }) {
     try {
       const response = await cartService.removeFromCart(cartItemId);
       if (response.success) {
-        loadCart();
+        await loadCart();
         return { success: true };
       }
       return { success: false, message: response.message };
